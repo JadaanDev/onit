@@ -1,4 +1,4 @@
-# onit SDK (`v1.0.1`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.1.0`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -57,9 +57,11 @@ Additional helper modules (e.g., `./Visualizer.tsx`, `./helpers.ts`) are support
 }
 ```
 
-### Important Sizing Rules
+### Important Sizing, Shadow & Backdrop Rules (Transparent Windows WebView2)
 - `canvasSizes.desktop` defines the exact logical inner pixel size of your theme on the Windows Desktop Overlay HUD.
-- onit automatically adds a **32px transparent effect gutter** around your canvas so soft shadows and glows never clip against the Win32 window edge.
+- onit automatically adds a **48px transparent effect gutter** around your canvas so soft shadows and glows never clip into a visible rectangle at the Win32 window edge.
+- **Prevent Rectangular Shadow Clipping:** Keep outer `box-shadow` compact (blur radius `<= 28px`, `spread: 0`, vertical offset `<= 12px`, e.g. `0 10px 24px rgba(0, 0, 0, 0.42)`). Oversized shadows (`blur >= 40px`) can clip into a hard rectangle against the transparent window boundary.
+- **No Desktop `backdrop-filter`:** Transparent Windows WebView2 DirectComposition windows cannot blur external desktop windows behind them; outer `backdrop-filter: blur(...)` produces muddy gray haze and blurry hover-fade artifacts (onit neutralizes outer `backdrop-filter` in HUD mode). Use crisp dark translucent fills (`rgba(11, 17, 20, 0.88–0.94)`) or an internal blurred artwork layer clipped inside an `overflow: hidden` rounded container.
 - Root your card with `width: 100%; height: 100%; box-sizing: border-box;` and put backgrounds, borders, shadows, and `overflow: hidden` on your inner visible `.onit-card` container — never on the outer transparent host.
 
 ---
@@ -104,10 +106,19 @@ export interface OnitThemeProps {
   };
   /** Optional native GSMTC media control callback ("PlayPause" | "Next" | "Previous"). */
   onMediaControl?: (action: "PlayPause" | "Next" | "Previous") => void;
-  /** Reflects whether the user enabled showing media buttons on the overlay. */
+  /** Reflects the user's Settings toggle for showing/hiding built-in in-theme media buttons (default: true). */
   showMediaControls?: boolean;
+  /** Explicit alias for `showMediaControls`. */
+  showThemeMediaControls?: boolean;
+  /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
+  isFaded?: boolean;
 }
 ```
+
+### Interactive In-Theme Media Buttons Contract (`v1.1.0`)
+- **Automatic Hover-Fade Exemption & Locked Clickability:** onit `v1.1.0` dynamically tracks the bounding boxes of every visible `<button>`, `[role="button"]`, and `[data-onit-control]` element inside your theme. Hovering over those buttons—even while the overlay is locked (`Click-Through`)—automatically **ignores hover-fade** and keeps them **clickable without stealing focus**.
+- **Respect the Hide/Show Toggle:** Conditionally render your built-in media buttons when `showMediaControls !== false`, AND add `data-onit-media-controls` to the controls container so the user's Settings toggle (**أزرار الوسائط داخل الثيم (SDK)**) cleanly shows or hides them.
+- **Dispatch Controls:** Call `onMediaControl?.("PlayPause" | "Next" | "Previous")` on click (or use declarative `data-onit-control="PlayPause" | "Next" | "Previous"` on `<button>`), and stop `onMouseDown={(e) => e.stopPropagation()}` so dragging the unlocked HUD never swallows clicks.
 
 ### Playback Clock & Unknown Data Contract
 - **Never create a `setInterval` or `requestAnimationFrame` timer to advance playback time.** onit runs one validated, monotonic shared clock synchronized to Windows GSMTC anchors.

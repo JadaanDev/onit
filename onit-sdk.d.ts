@@ -93,8 +93,10 @@ export interface OnitThemeProps {
   formattedTime: OnitThemeTime;
   /** Optional native Windows GSMTC media control dispatcher (PlayPause, Next, Previous). */
   onMediaControl?: (action: MediaControlAction) => void;
-  /** Reflects the user's Settings toggle for showing media control buttons on the overlay. */
+  /** Reflects the user's Settings toggle for showing built-in in-theme SDK media control buttons. */
   showMediaControls?: boolean;
+  /** Explicit alias for `showMediaControls` (controls built-in in-theme SDK media buttons). */
+  showThemeMediaControls?: boolean;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
 }

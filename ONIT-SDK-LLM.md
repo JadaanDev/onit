@@ -1,4 +1,4 @@
-# onit SDK (`v1.5.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.5.1`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -113,15 +113,18 @@ export interface OnitThemeProps {
   showMediaControls?: boolean;
   /** Explicit alias for `showMediaControls`. */
   showThemeMediaControls?: boolean;
-  /** Configured click-to-wake clicks: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
-  mediaControlActivationClicks?: 0 | 2 | 3;
+  /** Configured click-to-wake clicks: 0 (Off / direct), or custom 2..10 clicks. */
+  mediaControlActivationClicks?: number;
   /** Live native overlay lock/wake/hover interaction state managed by onit. */
   interaction?: {
     mode: "unlocked" | "locked-idle" | "locked-awake" | "locked-direct";
     isLocked: boolean;
     isInteractive: boolean;
     isFaded: boolean;
-    activationClicks: 0 | 2 | 3;
+    wakeMode: "off" | "clicks" | "hold";
+    activationClicks: number;
+    holdSeconds: number;
+    holdProgress: number;
     awakeRemainingSeconds: number | null;
     isHoverHoldingAwake: boolean;
   };
@@ -130,44 +133,59 @@ export interface OnitThemeProps {
 }
 ```
 
-### Interactive In-Theme Media & Spotify Buttons + Native Click-to-Wake Contract (`v1.5.0`)
-onit natively manages the entire locked overlay hover-fade and click-to-wake lifecycle in Win32 so users never accidentally trigger media controls when clicking content underneath the overlay:
-1. **When Click-to-Wake is `2×` or `3×` and the overlay is locked (`interaction.mode === "locked-idle"`):**
+### Interactive In-Theme Media & Spotify Buttons + Native Click/Hold-to-Wake Contract (`v1.5.1`)
+onit natively manages the entire locked overlay hover-fade and unlock-to-interact lifecycle in Win32 so users never accidentally trigger media controls when clicking content underneath the overlay:
+1. **When Locked in Click-Count (`wakeMode === "clicks"`, custom `2..10`) OR Click-and-Hold (`wakeMode === "hold"`, custom `0.5..10s`) mode (`interaction.mode === "locked-idle"`):**
    - The overlay stays 100% click-through everywhere; hovering anywhere over the overlay fades the **entire** overlay (including controls).
    - A single click does **nothing** and passes directly to the window underneath.
-   - Clicking **2 times** (or **3 times**) within **2 seconds** transitions the overlay to `interaction.mode === "locked-awake"`.
+   - To awaken the overlay to `interaction.mode === "locked-awake"`:
+     - In `"clicks"` mode: click `interaction.activationClicks` times (customizable 2–10 in Settings) rapidly.
+     - In `"hold"` mode: press and hold left-click over the overlay for `interaction.holdSeconds` seconds (customizable 0.5–10s; live `interaction.holdProgress` 0..100 is shown by onit in the outer bottom gutter).
 2. **When Awakened (`interaction.mode === "locked-awake"`):**
    - Hover-fade pauses and all buttons inside the overlay become crisp, hoverable, and **1-click interactive** for **20 seconds**.
    - While the cursor stays hovering over the overlay (`interaction.isHoverHoldingAwake === true`), the overlay **stays unlocked** indefinitely.
    - When the cursor moves away (not hovering), the overlay automatically re-locks to `"locked-idle"` after **7 seconds** away (or once the 20s window ends while away).
-   - onit renders its subtle awake indicator strictly in the **outer 48px bottom transparent gutter** so it never overlaps your theme pixels.
-3. **When Click-to-Wake is Turned OFF (`interaction.activationClicks === 0`, `interaction.mode === "locked-direct"`):**
+   - onit renders its subtle hold-progress and awake indicators strictly in the **outer 48px bottom transparent gutter** so it never overlaps your theme pixels.
+3. **When Wake Gate is Turned OFF (`interaction.wakeMode === "off"`, `interaction.mode === "locked-direct"`):**
    - Hovering over buttons directly exempts them from hover-fade and keeps them 1-click interactive immediately.
 
 **IMPORTANT RULES so themes NEVER overlap or fight this feature:**
-- **Do NOT build custom click counters, double-click guards, hover-fade opacity timers, or custom lock/awake banners inside `Theme.tsx`.** Wire normal `onClick` handlers on `<button>` elements — onit handles the entire locked/wake lifecycle natively.
-- **Do NOT force `pointer-events: auto !important` or fixed/floating elements outside your `100% × 100%` canvas** (leave the outer 48px gutter clear so onit's drag strip, optional floating bar, and awake pill never collide with your design).
+- **Do NOT build custom click counters, hold-duration listeners, hover-fade opacity timers, or custom lock/awake banners inside `Theme.tsx`.** Wire normal `onClick` handlers on `<button>` elements — onit handles the entire locked/wake lifecycle natively.
+- **Do NOT force `pointer-events: auto !important` or fixed/floating elements outside your `100% × 100%` canvas** (leave the outer 48px gutter clear so onit's drag strip, optional floating bar, hold progress bar, and awake pill never collide with your design).
 - **Use `interaction?.isInteractive` / `interaction?.mode` gracefully:** If your theme has elaborate button hover glows or tooltips, only show them when `interaction?.isInteractive !== false` (or let CSS hover work naturally, since onit suppresses pointer events during `"locked-idle"`).
 - **Respect the Hide/Show Toggle:** Conditionally render your built-in media buttons when `showMediaControls !== false`, AND add `data-onit-media-controls` to the controls container so the user's Settings toggle (**أزرار الوسائط داخل الثيم (SDK)**) cleanly shows or hides them.
 - **Dispatch GSMTC Controls:** Call `onMediaControl?.("PlayPause" | "Next" | "Previous")` on click (or use declarative `data-onit-control="PlayPause" | "Next" | "Previous"` on `<button>`), and stop `onMouseDown={(e) => e.stopPropagation()}` so dragging the unlocked overlay never swallows clicks.
 
-### Spotify Web API Bridge (`props.spotify`, `v1.4.0`)
+### Spotify Web API Bridge (`props.spotify`, `v1.5.1`) — Smart Shuffle Playlist + 2-Button Pattern
 When the user connects their own Spotify Developer App in **«أحلى مع Spotify»** (PKCE OAuth), `props.spotify` exposes latest Spotify Web API actions directly to your overlay theme:
 - `spotify.connected` — `boolean` (check this before showing Spotify-specific buttons!)
-- `spotify.playback` — live snapshot (`repeatState`, `trackUri`, `playlistId`, `isCurrentTrackSaved`, `isPlaying`)
-- `spotify.getUserQueue()` — `GET /v1/me/player/queue`
-- `spotify.setRepeatMode("off" | "context" | "track")` / `spotify.cycleRepeatMode()` — `PUT /v1/me/player/repeat`
-- `spotify.getPlaylist(playlistId)` — `GET /v1/playlists/{playlist_id}`
-- `spotify.getUserPlaylists(limit?, offset?)` — `GET /v1/me/playlists`
-- `spotify.addToPlaylist(playlistId?, uris?, position?)` — `POST /v1/playlists/{playlist_id}/items` (omit `playlistId` or pass `"current"` to add to the currently playing playlist; omit `uris` to add the current track!)
-- `spotify.removePlaylistItems(playlistId, uris, snapshotId?)` — `DELETE /v1/playlists/{playlist_id}/items`
-- `spotify.saveToLibrary(uris?)` — `PUT /v1/me/library`
-- `spotify.removeFromLibrary(uris?)` — `DELETE /v1/me/library`
-- `spotify.checkSavedItems(uris?)` — `GET /v1/me/library/contains`
-- `spotify.toggleSaveCurrentTrack()` — checks & toggles saved status for the active track
+- `spotify.playback` — live snapshot:
+  - `isPlaying`, `repeatState`, `trackUri`, `playlistId`, `playlistName`
+  - `isPlayingFromPlaylist` (`boolean`) & `canModifyCurrentPlaylist` (`boolean`)
+  - `isCurrentTrackInPlaylist` (`boolean | null`) — **`false` when Smart Shuffle suggests a song outside your currently playing playlist!**
+  - `isCurrentTrackSaved` (`boolean | null`) — whether the track is saved in **Liked Songs**
 
-You can also use declarative attributes on buttons:
+**Recommended 2-Button Layout for Themes:**
+1. **Button 1 — Smart Context Save (`spotify.toggleSmartSave()` / `data-onit-spotify-action="smart-save"`):**
+   - If playing from a modifiable playlist (`playback.isPlayingFromPlaylist && playback.canModifyCurrentPlaylist`): checks `isCurrentTrackInPlaylist` and adds the current track (even Smart Shuffle tracks suggested outside the playlist!) to the **currently playing playlist**, or removes it if already there.
+   - If no playlist is playing (or the playlist isn't editable): falls back automatically to toggling **Liked Songs** (`isCurrentTrackSaved`).
+   - Show active state via `playback.isPlayingFromPlaylist && playback.canModifyCurrentPlaylist ? playback.isCurrentTrackInPlaylist : playback.isCurrentTrackSaved`.
+2. **Button 2 — Dedicated Liked Songs (`spotify.toggleSaveCurrentTrack()` / `data-onit-spotify-action="toggle-save"`):**
+   - **Always** checks & toggles whether the current track is in **Liked Songs** (`playback.isCurrentTrackSaved`), even while playing inside a playlist — so users can save a track to Liked Songs *and/or* their active playlist independently!
+
+Full API methods:
+- `spotify.getPlaybackState()`, `spotify.getUserQueue()`
+- `spotify.setRepeatMode("off" | "context" | "track")` / `spotify.cycleRepeatMode()`
+- `spotify.getPlaylist(playlistId)` / `spotify.getUserPlaylists(limit?, offset?)`
+- `spotify.checkTrackInPlaylist(playlistId?, trackUri?)` / `spotify.toggleCurrentTrackInPlaylist()`
+- `spotify.addToPlaylist(playlistId?, uris?, position?)` / `spotify.removePlaylistItems(playlistId?, uris?, snapshotId?)`
+- `spotify.toggleSmartSave()` & `spotify.toggleSaveCurrentTrack()`
+- `spotify.saveToLibrary(uris?)` / `spotify.removeFromLibrary(uris?)` / `spotify.checkSavedItems(uris?)`
+
+Declarative attributes on `<button>`:
+- `data-onit-spotify-action="smart-save"`
 - `data-onit-spotify-action="toggle-save"`
+- `data-onit-spotify-action="toggle-playlist"`
 - `data-onit-spotify-action="cycle-repeat"`
 - `data-onit-spotify-action="add-current-playlist"`
 
@@ -217,7 +235,7 @@ CSS Scoping:
 ### `Theme.tsx`
 ```tsx
 import React from "react";
-import { Disc3, Heart, Music2, Pause, Play, Repeat, SkipBack, SkipForward } from "lucide-react";
+import { Disc3, Heart, ListPlus, Music2, Pause, Play, Repeat, SkipBack, SkipForward } from "lucide-react";
 import type { OnitThemeProps } from "./onit-sdk";
 
 export default function Theme({
@@ -232,8 +250,11 @@ export default function Theme({
   spotify,
 }: OnitThemeProps) {
   const isPlaying = media.status === "Playing";
-  const isSaved = Boolean(spotify?.playback?.isCurrentTrackSaved);
-  const repeatMode = spotify?.playback?.repeatState || "off";
+  const playback = spotify?.playback;
+  const isLiked = Boolean(playback?.isCurrentTrackSaved);
+  const usesPlaylistTarget = Boolean(playback?.isPlayingFromPlaylist && playback?.canModifyCurrentPlaylist);
+  const isSmartActive = usesPlaylistTarget ? Boolean(playback?.isCurrentTrackInPlaylist) : isLiked;
+  const repeatMode = playback?.repeatState || "off";
 
   return (
     <div className="onit-card tp-card" style={{ ["--tp-accent" as string]: colors.dominant || "#17E6D1" }}>
@@ -286,13 +307,23 @@ export default function Theme({
 
             {spotify?.connected ? (
               <>
+                {/* Button 1: Adds/removes from current playlist (inc. Smart Shuffle tracks) or Liked Songs when no playlist active */}
+                <button
+                  type="button"
+                  onClick={() => void spotify.toggleSmartSave()}
+                  title={usesPlaylistTarget ? (isSmartActive ? "In Active Playlist (Click to remove)" : "Add to Active Playlist") : (isSmartActive ? "Saved in Liked Songs" : "Add to Liked Songs")}
+                  style={{ color: isSmartActive ? "#17E6D1" : undefined }}
+                >
+                  <ListPlus size={13} />
+                </button>
+                {/* Button 2: Dedicated Liked Songs check + toggle */}
                 <button
                   type="button"
                   onClick={() => void spotify.toggleSaveCurrentTrack()}
-                  title={isSaved ? "Remove from Library" : "Save to Library"}
-                  style={{ color: isSaved ? "#17E6D1" : undefined }}
+                  title={isLiked ? "In Liked Songs (Click to remove)" : "Save to Liked Songs"}
+                  style={{ color: isLiked ? "#17E6D1" : undefined }}
                 >
-                  <Heart size={13} fill={isSaved ? "currentColor" : "none"} />
+                  <Heart size={13} fill={isLiked ? "currentColor" : "none"} />
                 </button>
                 <button
                   type="button"

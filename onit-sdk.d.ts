@@ -1,4 +1,4 @@
-// Official TypeScript definitions for onit SDK v1.5.0 (شغَّال — فوق كل شي)
+// Official TypeScript definitions for onit SDK v1.5.1 (شغَّال — فوق كل شي)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
@@ -6,6 +6,8 @@ export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buff
 export type MediaControlAction = "PlayPause" | "Next" | "Previous";
 
 export type SpotifyRepeatMode = "off" | "track" | "context";
+
+export type OverlayWakeTriggerMode = "off" | "clicks" | "hold";
 
 export type OverlayInteractionMode =
   | "unlocked"
@@ -18,9 +20,9 @@ export interface OnitOverlayInteractionState {
    * Current native overlay interaction lifecycle state:
    * - "unlocked": overlay is unlocked (draggable & 1-click interactive)
    * - "locked-idle": overlay is locked & click-through everywhere; hovering fades entire overlay;
-   *   1 click passes through; 2 or 3 clicks within 2s awakens the overlay
+   *   1 click passes through; configured N clicks (within 2s+) OR holding for `holdSeconds` awakens the overlay
    * - "locked-awake": temporarily awakened for 20s (stays unlocked while hovering; auto-relocks after 7s away)
-   * - "locked-direct": click-to-wake is turned OFF (0); hovering buttons keeps them bright & 1-click interactive
+   * - "locked-direct": click/hold wake gate is turned OFF (0); hovering buttons keeps them bright & 1-click interactive
    */
   mode: OverlayInteractionMode;
   /** True when overlay is logically locked (non-draggable). */
@@ -29,8 +31,14 @@ export interface OnitOverlayInteractionState {
   isInteractive: boolean;
   /** True while hover-fade is actively dimming the overlay. */
   isFaded: boolean;
-  /** Configured click-to-wake count: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
-  activationClicks: 0 | 2 | 3;
+  /** Active wake mode: "off" (direct), "clicks" (custom 2..10 clicks), or "hold" (click & hold for N seconds). */
+  wakeMode: OverlayWakeTriggerMode;
+  /** Configured click-to-wake count: 0 when off, or custom 2..10 clicks. */
+  activationClicks: number;
+  /** Configured hold duration in seconds (0.5..10.0) when wakeMode === "hold". */
+  holdSeconds: number;
+  /** Live hold progress percentage (0..100) while holding left click over locked-idle overlay. */
+  holdProgress: number;
   /** Remaining seconds before auto-relock while in "locked-awake" mode (null otherwise). */
   awakeRemainingSeconds: number | null;
   /** True when the cursor is hovering over the overlay in "locked-awake" mode, holding it unlocked. */
@@ -46,7 +54,31 @@ export interface OnitSpotifyPlaybackSnapshot {
   artistName: string | null;
   playlistId: string | null;
   playlistUri: string | null;
+  playlistName: string | null;
+  /** True when Spotify is currently playing inside a playlist context (including Smart Shuffle suggestions). */
+  isPlayingFromPlaylist: boolean;
+  /** True when the active playlist is owned by the user or collaborative. */
+  canModifyCurrentPlaylist: boolean;
+  /** True/false if current track is inside active playlist (`false` for Smart Shuffle suggestions outside the playlist!). */
+  isCurrentTrackInPlaylist: boolean | null;
+  /** True/false if current track is saved in the user's Liked Songs library. */
   isCurrentTrackSaved: boolean | null;
+}
+
+export interface OnitSpotifyPlaylistTrackCheck {
+  playlistId: string;
+  playlistName: string | null;
+  trackUri: string;
+  inPlaylist: boolean;
+  canModify: boolean;
+  snapshotId: string | null;
+}
+
+export interface OnitSpotifySmartSaveResult {
+  target: "playlist" | "library";
+  saved: boolean;
+  playlistId: string | null;
+  playlistName: string | null;
 }
 
 export interface OnitSpotifyBridge {
@@ -54,7 +86,7 @@ export interface OnitSpotifyBridge {
   connected: boolean;
   /** True when Spotify connection is switched ON in Connection Settings. */
   enabled: boolean;
-  /** Latest synced Spotify playback & library snapshot when connected. */
+  /** Latest synced Spotify playback, playlist membership (Smart Shuffle), & Liked Songs snapshot. */
   playback: OnitSpotifyPlaybackSnapshot | null;
   /** GET /v1/me/player — Refresh playback state (current track, repeat mode, active playlist). */
   getPlaybackState: () => Promise<Record<string, unknown>>;
@@ -68,15 +100,29 @@ export interface OnitSpotifyBridge {
   getUserPlaylists: (limit?: number, offset?: number) => Promise<Record<string, unknown>>;
   /** POST /v1/playlists/{playlist_id}/items — Add items to playlist (omit playlistId or use "current" for active playlist; omit uris for current track). */
   addToPlaylist: (playlistId?: string, uris?: string[], position?: number) => Promise<Record<string, unknown>>;
-  /** DELETE /v1/playlists/{playlist_id}/items — Remove items from a playlist. */
-  removePlaylistItems: (playlistId: string, uris: string[], snapshotId?: string) => Promise<Record<string, unknown>>;
+  /** DELETE /v1/playlists/{playlist_id}/items — Remove items from a playlist (supports "current" & current track). */
+  removePlaylistItems: (playlistId?: string, uris?: string[], snapshotId?: string) => Promise<Record<string, unknown>>;
+  /** Check whether a track is in a playlist (supports Smart Shuffle suggestions outside the active playlist). */
+  checkTrackInPlaylist: (playlistId?: string, trackUri?: string) => Promise<OnitSpotifyPlaylistTrackCheck>;
+  /** Toggle adding/removing the currently playing track inside the currently playing playlist. */
+  toggleCurrentTrackInPlaylist: () => Promise<boolean>;
+  /**
+   * Recommended SDK Button 1 (Smart Save):
+   * - When playing from a modifiable playlist (including Smart Shuffle suggestions!), checks whether the track
+   *   is in that playlist and adds/removes it from the active playlist.
+   * - When no playlist is playing (or playlist isn't modifiable), toggles saving to Liked Songs instead.
+   */
+  toggleSmartSave: () => Promise<OnitSpotifySmartSaveResult>;
   /** PUT /v1/me/library — Save items to library (omit uris to save current track). */
   saveToLibrary: (uris?: string[]) => Promise<Record<string, unknown>>;
   /** DELETE /v1/me/library — Remove items from library (omit uris to remove current track). */
   removeFromLibrary: (uris?: string[]) => Promise<Record<string, unknown>>;
   /** GET /v1/me/library/contains — Check whether items are saved in library (omit uris to check current track). */
   checkSavedItems: (uris?: string[]) => Promise<boolean[]>;
-  /** Convenience action: toggle saving/removing the current track in Spotify library. */
+  /**
+   * Recommended SDK Button 2 (Dedicated Liked Songs):
+   * Always checks & toggles whether the current track is saved in Liked Songs (even when playing a playlist).
+   */
   toggleSaveCurrentTrack: () => Promise<boolean>;
   /** Convenience action: cycle repeat mode off -> context -> track -> off. */
   cycleRepeatMode: () => Promise<SpotifyRepeatMode>;
@@ -176,9 +222,9 @@ export interface OnitThemeProps {
   showMediaControls?: boolean;
   /** Explicit alias for `showMediaControls` (controls built-in in-theme SDK media buttons). */
   showThemeMediaControls?: boolean;
-  /** Configured click-to-wake clicks: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
-  mediaControlActivationClicks?: 0 | 2 | 3;
-  /** Live native overlay lock/wake/hover interaction state managed by onit. Do NOT re-implement click guards or fade timers in your theme. */
+  /** Configured click-to-wake clicks: 0 (Off / direct), or custom 2..10 clicks. */
+  mediaControlActivationClicks?: number;
+  /** Live native overlay lock/wake/hover interaction state managed by onit. Do NOT re-implement click/hold guards or fade timers in your theme. */
   interaction?: OnitOverlayInteractionState;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;

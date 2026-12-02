@@ -1,4 +1,4 @@
-# onit SDK `v1.4.0` (`فوق كل شي ، شغّال`)
+# onit SDK `v1.5.0` (`فوق كل شي ، شغّال`)
 
 Open-source Theme SDK for **onit (شغَّال)** — the developer-first Windows Desktop Media Overlay where **themes are the only source of truth**.
 

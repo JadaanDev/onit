@@ -1,4 +1,4 @@
-// Official TypeScript definitions for onit SDK v1.4.0 (شغَّال — فوق كل شي)
+// Official TypeScript definitions for onit SDK v1.5.0 (شغَّال — فوق كل شي)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
@@ -6,6 +6,36 @@ export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buff
 export type MediaControlAction = "PlayPause" | "Next" | "Previous";
 
 export type SpotifyRepeatMode = "off" | "track" | "context";
+
+export type OverlayInteractionMode =
+  | "unlocked"
+  | "locked-idle"
+  | "locked-awake"
+  | "locked-direct";
+
+export interface OnitOverlayInteractionState {
+  /**
+   * Current native overlay interaction lifecycle state:
+   * - "unlocked": overlay is unlocked (draggable & 1-click interactive)
+   * - "locked-idle": overlay is locked & click-through everywhere; hovering fades entire overlay;
+   *   1 click passes through; 2 or 3 clicks within 2s awakens the overlay
+   * - "locked-awake": temporarily awakened for 20s (stays unlocked while hovering; auto-relocks after 7s away)
+   * - "locked-direct": click-to-wake is turned OFF (0); hovering buttons keeps them bright & 1-click interactive
+   */
+  mode: OverlayInteractionMode;
+  /** True when overlay is logically locked (non-draggable). */
+  isLocked: boolean;
+  /** True when overlay buttons/controls are currently hoverable and 1-click interactive. */
+  isInteractive: boolean;
+  /** True while hover-fade is actively dimming the overlay. */
+  isFaded: boolean;
+  /** Configured click-to-wake count: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
+  activationClicks: 0 | 2 | 3;
+  /** Remaining seconds before auto-relock while in "locked-awake" mode (null otherwise). */
+  awakeRemainingSeconds: number | null;
+  /** True when the cursor is hovering over the overlay in "locked-awake" mode, holding it unlocked. */
+  isHoverHoldingAwake: boolean;
+}
 
 export interface OnitSpotifyPlaybackSnapshot {
   isPlaying: boolean;
@@ -146,8 +176,10 @@ export interface OnitThemeProps {
   showMediaControls?: boolean;
   /** Explicit alias for `showMediaControls` (controls built-in in-theme SDK media buttons). */
   showThemeMediaControls?: boolean;
-  /** Number of rapid clicks required to trigger overlay media buttons (2 or 3) to prevent accidental clicks. */
-  mediaControlActivationClicks?: 2 | 3;
+  /** Configured click-to-wake clicks: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
+  mediaControlActivationClicks?: 0 | 2 | 3;
+  /** Live native overlay lock/wake/hover interaction state managed by onit. Do NOT re-implement click guards or fade timers in your theme. */
+  interaction?: OnitOverlayInteractionState;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
 }

@@ -1,4 +1,4 @@
-# onit SDK (`v1.4.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.5.0`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -113,16 +113,41 @@ export interface OnitThemeProps {
   showMediaControls?: boolean;
   /** Explicit alias for `showMediaControls`. */
   showThemeMediaControls?: boolean;
-  /** Clicks required to activate overlay controls (2 = double-click, 3 = triple-click). */
-  mediaControlActivationClicks?: 2 | 3;
+  /** Configured click-to-wake clicks: 0 (Off / direct), 2 (double-click), or 3 (triple-click). */
+  mediaControlActivationClicks?: 0 | 2 | 3;
+  /** Live native overlay lock/wake/hover interaction state managed by onit. */
+  interaction?: {
+    mode: "unlocked" | "locked-idle" | "locked-awake" | "locked-direct";
+    isLocked: boolean;
+    isInteractive: boolean;
+    isFaded: boolean;
+    activationClicks: 0 | 2 | 3;
+    awakeRemainingSeconds: number | null;
+    isHoverHoldingAwake: boolean;
+  };
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
 }
 ```
 
-### Interactive In-Theme Media & Spotify Buttons Contract (`v1.4.0`)
-- **Automatic Hover-Fade Exemption & Locked Clickability:** onit dynamically tracks the bounding boxes of every visible `<button>`, `[role="button"]`, `[data-onit-control]`, and `[data-onit-spotify-action]` element inside your theme. Hovering over those buttons—even while the overlay is locked (`Click-Through`)—automatically **ignores hover-fade** and keeps them **clickable without stealing focus**.
-- **Accidental-Click Guard (2 or 3 Clicks):** On the desktop overlay, onit automatically requires **double-click (2 clicks)** or **triple-click (3 clicks)** (configurable by the user in Settings) before firing `onMediaControl` or `spotify` actions so stray single clicks on underlying windows never trigger playback actions by accident. You do NOT need to implement click counting yourself—just wire normal `onClick` handlers!
+### Interactive In-Theme Media & Spotify Buttons + Native Click-to-Wake Contract (`v1.5.0`)
+onit natively manages the entire locked overlay hover-fade and click-to-wake lifecycle in Win32 so users never accidentally trigger media controls when clicking content underneath the overlay:
+1. **When Click-to-Wake is `2×` or `3×` and the overlay is locked (`interaction.mode === "locked-idle"`):**
+   - The overlay stays 100% click-through everywhere; hovering anywhere over the overlay fades the **entire** overlay (including controls).
+   - A single click does **nothing** and passes directly to the window underneath.
+   - Clicking **2 times** (or **3 times**) within **2 seconds** transitions the overlay to `interaction.mode === "locked-awake"`.
+2. **When Awakened (`interaction.mode === "locked-awake"`):**
+   - Hover-fade pauses and all buttons inside the overlay become crisp, hoverable, and **1-click interactive** for **20 seconds**.
+   - While the cursor stays hovering over the overlay (`interaction.isHoverHoldingAwake === true`), the overlay **stays unlocked** indefinitely.
+   - When the cursor moves away (not hovering), the overlay automatically re-locks to `"locked-idle"` after **7 seconds** away (or once the 20s window ends while away).
+   - onit renders its subtle awake indicator strictly in the **outer 48px bottom transparent gutter** so it never overlaps your theme pixels.
+3. **When Click-to-Wake is Turned OFF (`interaction.activationClicks === 0`, `interaction.mode === "locked-direct"`):**
+   - Hovering over buttons directly exempts them from hover-fade and keeps them 1-click interactive immediately.
+
+**IMPORTANT RULES so themes NEVER overlap or fight this feature:**
+- **Do NOT build custom click counters, double-click guards, hover-fade opacity timers, or custom lock/awake banners inside `Theme.tsx`.** Wire normal `onClick` handlers on `<button>` elements — onit handles the entire locked/wake lifecycle natively.
+- **Do NOT force `pointer-events: auto !important` or fixed/floating elements outside your `100% × 100%` canvas** (leave the outer 48px gutter clear so onit's drag strip, optional floating bar, and awake pill never collide with your design).
+- **Use `interaction?.isInteractive` / `interaction?.mode` gracefully:** If your theme has elaborate button hover glows or tooltips, only show them when `interaction?.isInteractive !== false` (or let CSS hover work naturally, since onit suppresses pointer events during `"locked-idle"`).
 - **Respect the Hide/Show Toggle:** Conditionally render your built-in media buttons when `showMediaControls !== false`, AND add `data-onit-media-controls` to the controls container so the user's Settings toggle (**أزرار الوسائط داخل الثيم (SDK)**) cleanly shows or hides them.
 - **Dispatch GSMTC Controls:** Call `onMediaControl?.("PlayPause" | "Next" | "Previous")` on click (or use declarative `data-onit-control="PlayPause" | "Next" | "Previous"` on `<button>`), and stop `onMouseDown={(e) => e.stopPropagation()}` so dragging the unlocked overlay never swallows clicks.
 

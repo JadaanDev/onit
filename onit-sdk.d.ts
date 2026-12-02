@@ -3,6 +3,8 @@
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
 
+export type MediaControlAction = "PlayPause" | "Next" | "Previous";
+
 export interface MediaTimeline {
   raw_observation?: {
     position_ms: number | null;
@@ -89,6 +91,10 @@ export interface OnitThemeProps {
   progress: number;
   /** Formatted clock strings. */
   formattedTime: OnitThemeTime;
+  /** Optional native Windows GSMTC media control dispatcher (PlayPause, Next, Previous). */
+  onMediaControl?: (action: MediaControlAction) => void;
+  /** Reflects the user's Settings toggle for showing media control buttons on the overlay. */
+  showMediaControls?: boolean;
 }
 
 export interface OnitThemeManifest {

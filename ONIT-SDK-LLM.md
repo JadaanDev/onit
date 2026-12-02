@@ -102,6 +102,10 @@ export interface OnitThemeProps {
     current: string;
     duration: string;
   };
+  /** Optional native GSMTC media control callback ("PlayPause" | "Next" | "Previous"). */
+  onMediaControl?: (action: "PlayPause" | "Next" | "Previous") => void;
+  /** Reflects whether the user enabled showing media buttons on the overlay. */
+  showMediaControls?: boolean;
 }
 ```
 

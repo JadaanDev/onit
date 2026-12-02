@@ -1,4 +1,4 @@
-# onit SDK (`v1.0.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.0.1`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 

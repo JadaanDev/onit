@@ -95,6 +95,8 @@ export interface OnitThemeProps {
   onMediaControl?: (action: MediaControlAction) => void;
   /** Reflects the user's Settings toggle for showing media control buttons on the overlay. */
   showMediaControls?: boolean;
+  /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
+  isFaded?: boolean;
 }
 
 export interface OnitThemeManifest {

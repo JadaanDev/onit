@@ -57,9 +57,12 @@ Additional helper modules (e.g., `./Visualizer.tsx`, `./helpers.ts`) are support
 }
 ```
 
-### Important Sizing Rules
+### Important Sizing, Shadow & Backdrop Rules (Transparent Windows WebView2)
 - `canvasSizes.desktop` defines the exact logical inner pixel size of your theme on the Windows Desktop Overlay HUD.
-- onit automatically adds a **32px transparent effect gutter** around your canvas so soft shadows and glows never clip against the Win32 window edge.
+- onit automatically adds a **48px transparent effect gutter** around your canvas so soft shadows and glows never clip into a visible rectangle at the Win32 window edge.
+- **Prevent Rectangular Shadow Clipping:** Keep outer `box-shadow` compact (blur radius `<= 28px`, `spread: 0`, vertical offset `<= 12px`, e.g. `0 10px 24px rgba(0, 0, 0, 0.42)`). Oversized shadows (`blur >= 40px`) or glowing outer pseudo-elements outside the card will clip into a hard rectangle against the transparent window boundary.
+- **No Desktop `backdrop-filter`:** Windows transparent DirectComposition WebView2 windows **cannot blur external desktop windows behind them**. Applying `backdrop-filter: blur(...)` to the outer theme card creates a muddy/washed-out gray backdrop and blurry hover-fade artifacts (onit disables outer `backdrop-filter` in HUD mode to protect clarity). Instead, use rich translucent/solid surfaces (e.g. `rgba(11, 17, 20, 0.88–0.94)` with crisp `1px` borders and subtle inner gradients) or an internal blurred artwork layer clipped inside an `overflow: hidden` rounded container.
+- **Crisp Text & Hover-Fade (`isFaded`):** Avoid `transform: translateZ(0)` or `will-change: opacity, transform` on text containers (can degrade DirectWrite sharpness). When the user hovers the overlay with Hover-Fade enabled, onit smoothly lowers opacity (`isFaded === true`) and strips outer shadows/filters so windows beneath remain sharp and readable.
 - Root your card with `width: 100%; height: 100%; box-sizing: border-box;` and put backgrounds, borders, shadows, and `overflow: hidden` on your inner visible `.onit-card` container — never on the outer transparent host.
 
 ---
@@ -106,8 +109,14 @@ export interface OnitThemeProps {
   onMediaControl?: (action: "PlayPause" | "Next" | "Previous") => void;
   /** Reflects whether the user enabled showing media buttons on the overlay. */
   showMediaControls?: boolean;
+  /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
+  isFaded?: boolean;
 }
 ```
+
+### Interactive Media Buttons Contract
+- If your theme includes Play/Pause/Next/Previous buttons, render them conditionally when `showMediaControls !== false` so the user's Settings toggle works consistently.
+- Call `onMediaControl?.("PlayPause" | "Next" | "Previous")` on click, and stop `onMouseDown={(e) => e.stopPropagation()}` on buttons so dragging the unlocked HUD never swallows clicks.
 
 ### Playback Clock & Unknown Data Contract
 - **Never create a `setInterval` or `requestAnimationFrame` timer to advance playback time.** onit runs one validated, monotonic shared clock synchronized to Windows GSMTC anchors.
@@ -221,9 +230,9 @@ export default function Theme({
   gap: 14px;
   padding: 14px;
   border-radius: 18px;
-  background: rgba(11, 17, 20, 0.88);
+  background: rgba(11, 17, 20, 0.92);
   border: 1px solid rgba(23, 230, 209, 0.25);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
   color: #f5f7fa;
   font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
   overflow: hidden;
@@ -333,7 +342,8 @@ export default function Theme({
 ## 7. Acceptance Checklist for Theme Authors & LLMs
 
 - [ ] `manifest.json` declares `schemaVersion: 2`, valid `id`, `name`, `entryPoint`, and `canvasSizes.desktop`.
-- [ ] Root card uses `width: 100%; height: 100%; box-sizing: border-box;` with no outer window clipping.
+- [ ] Root card uses `width: 100%; height: 100%; box-sizing: border-box;` with compact outer `box-shadow` (blur `<= 28px`) and NO outer desktop `backdrop-filter: blur(...)`.
+- [ ] Interactive media buttons respect `showMediaControls !== false`, call `onMediaControl`, and stop `onMouseDown` propagation.
 - [ ] Uses `media.position_ms`, `progress`, `formattedTime`, and `timeline` directly (no private playback timers).
 - [ ] Handles missing artwork (`artUrl === ""`), unknown duration (`timeline.state === "elapsed"`), and stopped playback gracefully.
 - [ ] Zero compilation errors in onit's real-time Sucrase compiler.

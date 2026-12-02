@@ -1,9 +1,56 @@
-// Official TypeScript definitions for onit SDK (شغَّال — فوق كل شي)
+// Official TypeScript definitions for onit SDK v1.4.0 (شغَّال — فوق كل شي)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
 
 export type MediaControlAction = "PlayPause" | "Next" | "Previous";
+
+export type SpotifyRepeatMode = "off" | "track" | "context";
+
+export interface OnitSpotifyPlaybackSnapshot {
+  isPlaying: boolean;
+  repeatState: SpotifyRepeatMode;
+  trackUri: string | null;
+  trackId: string | null;
+  trackName: string | null;
+  artistName: string | null;
+  playlistId: string | null;
+  playlistUri: string | null;
+  isCurrentTrackSaved: boolean | null;
+}
+
+export interface OnitSpotifyBridge {
+  /** True when the user enabled Spotify in onit, signed in with PKCE, and enabled the SDK bridge. */
+  connected: boolean;
+  /** True when Spotify connection is switched ON in Connection Settings. */
+  enabled: boolean;
+  /** Latest synced Spotify playback & library snapshot when connected. */
+  playback: OnitSpotifyPlaybackSnapshot | null;
+  /** GET /v1/me/player — Refresh playback state (current track, repeat mode, active playlist). */
+  getPlaybackState: () => Promise<Record<string, unknown>>;
+  /** GET /v1/me/player/queue — Get the User's Queue. */
+  getUserQueue: () => Promise<Record<string, unknown>>;
+  /** PUT /v1/me/player/repeat — Set repeat mode ("off" | "track" | "context" | "on"). */
+  setRepeatMode: (state: SpotifyRepeatMode | "on", deviceId?: string) => Promise<Record<string, unknown>>;
+  /** GET /v1/playlists/{playlist_id} — Get Playlist details. */
+  getPlaylist: (playlistId: string) => Promise<Record<string, unknown>>;
+  /** GET /v1/me/playlists — Get Current User's Playlists. */
+  getUserPlaylists: (limit?: number, offset?: number) => Promise<Record<string, unknown>>;
+  /** POST /v1/playlists/{playlist_id}/items — Add items to playlist (omit playlistId or use "current" for active playlist; omit uris for current track). */
+  addToPlaylist: (playlistId?: string, uris?: string[], position?: number) => Promise<Record<string, unknown>>;
+  /** DELETE /v1/playlists/{playlist_id}/items — Remove items from a playlist. */
+  removePlaylistItems: (playlistId: string, uris: string[], snapshotId?: string) => Promise<Record<string, unknown>>;
+  /** PUT /v1/me/library — Save items to library (omit uris to save current track). */
+  saveToLibrary: (uris?: string[]) => Promise<Record<string, unknown>>;
+  /** DELETE /v1/me/library — Remove items from library (omit uris to remove current track). */
+  removeFromLibrary: (uris?: string[]) => Promise<Record<string, unknown>>;
+  /** GET /v1/me/library/contains — Check whether items are saved in library (omit uris to check current track). */
+  checkSavedItems: (uris?: string[]) => Promise<boolean[]>;
+  /** Convenience action: toggle saving/removing the current track in Spotify library. */
+  toggleSaveCurrentTrack: () => Promise<boolean>;
+  /** Convenience action: cycle repeat mode off -> context -> track -> off. */
+  cycleRepeatMode: () => Promise<SpotifyRepeatMode>;
+}
 
 export interface MediaTimeline {
   raw_observation?: {
@@ -93,10 +140,14 @@ export interface OnitThemeProps {
   formattedTime: OnitThemeTime;
   /** Optional native Windows GSMTC media control dispatcher (PlayPause, Next, Previous). */
   onMediaControl?: (action: MediaControlAction) => void;
+  /** Optional Spotify Web API bridge (active when the user connects their own Spotify Developer App). */
+  spotify?: OnitSpotifyBridge;
   /** Reflects the user's Settings toggle for showing built-in in-theme SDK media control buttons. */
   showMediaControls?: boolean;
   /** Explicit alias for `showMediaControls` (controls built-in in-theme SDK media buttons). */
   showThemeMediaControls?: boolean;
+  /** Number of rapid clicks required to trigger overlay media buttons (2 or 3) to prevent accidental clicks. */
+  mediaControlActivationClicks?: 2 | 3;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
 }

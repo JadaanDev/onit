@@ -1,4 +1,4 @@
-// Official TypeScript definitions for onit SDK v1.5.1 (شغَّال — فوق كل شي)
+// Official TypeScript definitions for onit SDK v1.5.2 (شغَّال — فوق كل شي)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";

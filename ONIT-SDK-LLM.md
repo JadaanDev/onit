@@ -1,4 +1,4 @@
-# onit SDK (`v1.5.1`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.5.2`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -133,19 +133,19 @@ export interface OnitThemeProps {
 }
 ```
 
-### Interactive In-Theme Media & Spotify Buttons + Native Click/Hold-to-Wake Contract (`v1.5.1`)
+### Interactive In-Theme Media & Spotify Buttons + Native Click/Hold-to-Wake Contract (`v1.5.2`)
 onit natively manages the entire locked overlay hover-fade and unlock-to-interact lifecycle in Win32 so users never accidentally trigger media controls when clicking content underneath the overlay:
 1. **When Locked in Click-Count (`wakeMode === "clicks"`, custom `2..10`) OR Click-and-Hold (`wakeMode === "hold"`, custom `0.5..10s`) mode (`interaction.mode === "locked-idle"`):**
    - The overlay stays 100% click-through everywhere; hovering anywhere over the overlay fades the **entire** overlay (including controls).
    - A single click does **nothing** and passes directly to the window underneath.
    - To awaken the overlay to `interaction.mode === "locked-awake"`:
-     - In `"clicks"` mode: click `interaction.activationClicks` times (customizable 2–10 in Settings) rapidly.
-     - In `"hold"` mode: press and hold left-click over the overlay for `interaction.holdSeconds` seconds (customizable 0.5–10s; live `interaction.holdProgress` 0..100 is shown by onit in the outer bottom gutter).
+     - In `"clicks"` mode: click `interaction.activationClicks` times (customizable `2–10` within user-configured click window `1.0–6.0s`, default `2.0s`).
+     - In `"hold"` mode: press and hold left-click over the overlay for `interaction.holdSeconds` seconds (customizable `0.5–10.0s`; live `interaction.holdProgress` `0..100` is optionally shown by onit in the outer bottom gutter).
 2. **When Awakened (`interaction.mode === "locked-awake"`):**
-   - Hover-fade pauses and all buttons inside the overlay become crisp, hoverable, and **1-click interactive** for **20 seconds**.
-   - While the cursor stays hovering over the overlay (`interaction.isHoverHoldingAwake === true`), the overlay **stays unlocked** indefinitely.
-   - When the cursor moves away (not hovering), the overlay automatically re-locks to `"locked-idle"` after **7 seconds** away (or once the 20s window ends while away).
-   - onit renders its subtle hold-progress and awake indicators strictly in the **outer 48px bottom transparent gutter** so it never overlaps your theme pixels.
+   - Hover-fade pauses and all buttons inside the overlay become crisp, hoverable, and **1-click interactive** for the user-configured awake window (default `20s`, customizable `5–120s` in Settings → Preferences).
+   - When `keepAwakeOnHover` is enabled (default), keeping the cursor over the overlay holds it unlocked indefinitely (`interaction.isHoverHoldingAwake === true`). When disabled, it re-locks strictly after the awake window ends.
+   - When the cursor moves away (not hovering), the overlay automatically re-locks to `"locked-idle"` after the user-configured away delay (default `7s`, customizable `1–30s`).
+   - onit renders its optional hold-progress and awake indicators strictly in the **outer 48px bottom transparent gutter** so they never overlap your theme pixels.
 3. **When Wake Gate is Turned OFF (`interaction.wakeMode === "off"`, `interaction.mode === "locked-direct"`):**
    - Hovering over buttons directly exempts them from hover-fade and keeps them 1-click interactive immediately.
 

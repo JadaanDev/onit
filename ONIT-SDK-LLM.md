@@ -345,6 +345,28 @@ export default function Theme({
 
 ---
 
+## 6B. SDK Overlay Fading Control, Custom Values & `.onit` Single-File Packages (`v1.6.0+`, 100% Backwards-Compatible)
+
+- **Fading Without Hover (`fade.idleOpacity`)**: Every theme automatically gets a per-theme **Fading without Hover** (`15%–100%`) slider inside **Library → Edit Theme**. Older themes require zero changes — onit applies `fade.effectiveOpacity` automatically.
+- **Optional SDK-Controlled Fading (`fade.sdkControlsFade`)**: A theme (or the user in Library → Edit Theme) can opt into controlling its own fading via `manifest.json`:
+  ```json
+  "overlayFade": {
+    "sdkControlled": true,
+    "idleOpacity": 0.85
+  }
+  ```
+  When `props.fade?.sdkControlsFade` is `true`, onit stops overriding `.onit-hud-surface` opacity and passes the live `props.fade` object (`{ idleOpacity, hoverFadeEnabled, hoverFadeOpacity, isHoverFaded, effectiveOpacity, sdkControlsFade }`) so your theme can drive its own opacity/blur/scale transitions smoothly.
+- **Custom Theme Values (`manifest.customSettings` → `props.customValues`)**: Declare optional custom controls in `manifest.json` (`number`, `boolean`, `select`, `color`, `text`) and onit renders them automatically in **Library → Edit Theme** and passes live user values via `props.customValues`:
+  ```json
+  "customSettings": [
+    { "key": "cornerRadius", "label": "Corner Radius", "type": "number", "default": 16, "min": 4, "max": 32, "unit": "px" },
+    { "key": "showAlbumGlow", "label": "Album Glow", "type": "boolean", "default": true }
+  ]
+  ```
+- **Single Boxed `.onit` Package**: Exporting a theme from Library produces a single self-contained `<theme-id>.onit` file containing `manifest`, all runnable `files`, and saved `themeConfig` (`idleOpacity`, `sdkControlsFade`, `customValues`). Importing supports both `.onit` packages and legacy `.onit-theme.json` / `.json` bundles.
+
+---
+
 ## 7. Acceptance Checklist for Theme Authors & LLMs
 
 - [ ] `manifest.json` declares `schemaVersion: 2`, valid `id`, `name`, `entryPoint`, and `canvasSizes.desktop`.

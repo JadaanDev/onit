@@ -228,6 +228,59 @@ export interface OnitThemeProps {
   interaction?: OnitOverlayInteractionState;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
+  /**
+   * Live overlay fading state (v1.6.0+, backwards-compatible).
+   * When `fade.sdkControlsFade` is `true`, onit delegates opacity/fading to your theme so you can animate `fade.effectiveOpacity` yourself.
+   * When `false` (default), onit applies `fade.idleOpacity` (fading without hover) and hover-fade automatically.
+   */
+  fade?: OnitOverlayFadeState;
+  /**
+   * User-edited custom setting values declared in `manifest.json -> customSettings` (v1.6.0+, backwards-compatible).
+   * Always safe to read with optional chaining (`customValues?.myKey`).
+   */
+  customValues?: Record<string, string | number | boolean>;
+}
+
+export type OnitThemeSettingType = "number" | "boolean" | "select" | "color" | "text";
+
+export interface OnitThemeSettingOption {
+  value: string;
+  label: string;
+}
+
+export interface OnitThemeSettingSchema {
+  key: string;
+  label: string;
+  description?: string;
+  type: OnitThemeSettingType;
+  default: string | number | boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  options?: OnitThemeSettingOption[];
+}
+
+export interface OnitThemeFadeManifestDefaults {
+  /** Opt-in: let the theme control its own overlay fading using `props.fade` (default: false). */
+  sdkControlled?: boolean;
+  /** Default opacity when cursor is NOT hovering (0.15..1.0, default: 1.0). */
+  idleOpacity?: number;
+}
+
+export interface OnitThemeUserConfig {
+  idleOpacity: number;
+  sdkControlsFade: boolean;
+  customValues: Record<string, string | number | boolean>;
+}
+
+export interface OnitOverlayFadeState {
+  idleOpacity: number;
+  hoverFadeEnabled: boolean;
+  hoverFadeOpacity: number;
+  isHoverFaded: boolean;
+  effectiveOpacity: number;
+  sdkControlsFade: boolean;
 }
 
 export interface OnitThemeManifest {
@@ -246,12 +299,27 @@ export interface OnitThemeManifest {
   };
   dependencies?: Record<string, string>;
   stylesheets?: string[];
+  /** Optional default fading settings editable in Library -> Edit Theme (v1.6.0+). */
+  overlayFade?: OnitThemeFadeManifestDefaults;
+  /** Optional custom settings rendered in Library -> Edit Theme and passed as `props.customValues` (v1.6.0+). */
+  customSettings?: OnitThemeSettingSchema[];
 }
 
 export interface OnitThemeBundle {
   schemaVersion: 2;
   manifest: OnitThemeManifest;
   files: Record<string, string>;
+}
+
+export interface OnitPackageFile {
+  format: "onit-theme-package";
+  packageVersion: 1;
+  sdkVersion: string;
+  exportedAt: string;
+  schemaVersion: 2;
+  manifest: OnitThemeManifest;
+  files: Record<string, string>;
+  themeConfig?: Partial<OnitThemeUserConfig>;
 }
 
 // Backward-compatible aliases for MPO-pro Beta themes

@@ -1,4 +1,4 @@
-# onit SDK (`v1.5.2`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.6.0`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -7,15 +7,16 @@
 
 ---
 
-## 1. Core Philosophy: Themes Are the Only Source of Truth
+## 1. Core Philosophy: Themes Are the Only Source of Truth (Always Backwards-Compatible)
 
 Unlike visual overlay builders, **onit has ZERO visual settings or inspector overrides**.
 Your theme folder owns 100% of:
 - Layout, dimensions (`manifest.json` -> `canvasSizes.desktop`), and padding
 - Typography, colors, gradients, glassmorphism, shadows, and animations
 - Conditional visibility (empty states, paused states, unknown duration handling)
+- Optional custom settings (`manifest.json` -> `customSettings`) and optional self-managed fading (`props.fade`) — always opt-in and 100% backwards-compatible with all older themes
 
-Whatever you write in `Theme.tsx` + `style.css` + `manifest.json` compiles in `< 2ms` and renders **1:1** onto the Windows Desktop Overlay.
+Whatever you write in `Theme.tsx` + `style.css` + `manifest.json` compiles in `< 2ms` and renders **1:1** onto the Windows Desktop Overlay. Themes export and import as a single self-contained `.onit` package file (legacy `.json` bundles remain supported).
 
 ---
 

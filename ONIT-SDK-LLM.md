@@ -1,4 +1,4 @@
-# onit SDK (`v1.6.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.7.0`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -365,6 +365,50 @@ export default function Theme({
   ]
   ```
 - **Single Boxed `.onit` Package**: Exporting a theme from Library produces a single self-contained `<theme-id>.onit` file containing `manifest`, all runnable `files`, and saved `themeConfig` (`idleOpacity`, `sdkControlsFade`, `customValues`). Importing supports both `.onit` packages and legacy `.onit-theme.json` / `.json` bundles.
+
+---
+
+## 6B. Track & App Transitions (`v1.7.0+`, Always Backwards-Compatible)
+
+Every theme receives `props.transition` (`OnitMediaTransitionState`) automatically — no `useRef` diffing needed:
+- `transition.trackKey` / `transition.trackChangeId`: changes ONLY when the active track changes (ideal as `<AnimatePresence>` / `motion.*` `key` for title, artist, and album art).
+- `transition.appKey` / `transition.appChangeId`: changes ONLY when the active media app/source changes (e.g., Spotify → Chrome/Brave).
+- `transition.reason`: `"initial" | "track" | "app" | "app-and-track" | "status" | "idle"`.
+- `transition.direction`: `"next" | "prev" | "switch" | "none"` (`"next"`/`"prev"` automatically inferred when triggered via `onMediaControl("Next" | "Previous")`, `"switch"` on app switch).
+- `transition.isTransitioning`: `true` for ~650ms right after a track or app change (handy for CSS transition classes without Motion).
+- `transition.previous`: snapshot of the previous track & app (`{ title, artist, album_title, app_name, source_id, artUrl, status }`).
+
+Example using `motion/react` (bundled inside onit):
+```tsx
+import { AnimatePresence, motion } from "motion/react";
+
+const dir = transition?.direction === "prev" ? -14 : 14;
+
+<AnimatePresence mode="wait">
+  <motion.div
+    key={transition?.trackKey ?? media.title}
+    initial={{ opacity: 0, x: dir }}
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: -dir }}
+    transition={{ duration: 0.22, ease: "easeOut" }}
+  >
+    <div className="title">{media.title}</div>
+    <div className="artist">{media.artist}</div>
+  </motion.div>
+</AnimatePresence>
+
+<AnimatePresence mode="wait">
+  <motion.span
+    key={transition?.appKey ?? media.app_name}
+    initial={{ opacity: 0, y: 6 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -6 }}
+    transition={{ duration: 0.18 }}
+  >
+    {media.app_name}
+  </motion.span>
+</AnimatePresence>
+```
 
 ---
 

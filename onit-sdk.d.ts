@@ -239,6 +239,55 @@ export interface OnitThemeProps {
    * Always safe to read with optional chaining (`customValues?.myKey`).
    */
   customValues?: Record<string, string | number | boolean>;
+  /**
+   * Native track & app transition state (v1.7.0+, backwards-compatible).
+   * Gives ready-to-use `trackKey`, `appKey`, `trackChangeId`, `appChangeId`, `reason`, `direction`, `isTransitioning`, and `previous` snapshot
+   * so themes can animate track-to-track and app-to-app switches effortlessly with `motion/react` (`AnimatePresence`) or CSS.
+   */
+  transition?: OnitMediaTransitionState;
+}
+
+export type OnitTransitionReason =
+  | "initial"
+  | "track"
+  | "app"
+  | "app-and-track"
+  | "status"
+  | "idle";
+
+export type OnitTransitionDirection = "next" | "prev" | "switch" | "none";
+
+export interface OnitTransitionSnapshot {
+  title: string;
+  artist: string;
+  album_title: string;
+  app_name: string;
+  source_id?: string;
+  artUrl: string;
+  status: PlaybackStatus;
+}
+
+export interface OnitMediaTransitionState {
+  /** Monotonic counter incremented on every track/app/status change. */
+  changeId: number;
+  /** Incremented ONLY when the active track changes — ideal as a React/Motion `key`. */
+  trackChangeId: number;
+  /** Incremented ONLY when the active media app/source changes — ideal as a React/Motion `key`. */
+  appChangeId: number;
+  /** Stable composite key for the current track. */
+  trackKey: string;
+  /** Stable key for the current app/source. */
+  appKey: string;
+  /** What triggered the latest transition ("track" | "app" | "app-and-track" | "status" | "idle" | "initial"). */
+  reason: OnitTransitionReason;
+  /** Best-effort direction ("next" | "prev" | "switch" | "none"). */
+  direction: OnitTransitionDirection;
+  /** True for ~650ms right after a track or app switch — convenient for CSS transition classes. */
+  isTransitioning: boolean;
+  /** Epoch ms timestamp of the latest transition. */
+  changedAt: number;
+  /** Previous track & app snapshot before the transition (null on first render). */
+  previous: OnitTransitionSnapshot | null;
 }
 
 export type OnitThemeSettingType = "number" | "boolean" | "select" | "color" | "text";

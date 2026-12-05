@@ -1,4 +1,4 @@
-# onit SDK (`v1.7.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.8.0`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -409,6 +409,21 @@ const dir = transition?.direction === "prev" ? -14 : 14;
   </motion.span>
 </AnimatePresence>
 ```
+
+---
+
+## 6C. Streamers Mode, Lyrics, History, Multi-Source & Branding (`v1.8.0+`, Backwards-Compatible)
+
+All v1.8.0 props are optional and 100% backwards-compatible with older themes:
+- **`surface`**: `"desktop" | "stream"` (`"stream"` when rendered inside OBS Browser Source via onit's always-on Rust local server).
+- **`streamingMode`**: `boolean` — when `true`, hide interactive buttons, lock canvas dimensions (`canvasSizes.stream ?? canvasSizes.desktop`), and minimize animations/overhead.
+- **`miniMode`**: `boolean` — when `true`, switch to a compact bar or icon-only layout (`canvasSizes.mini` optional).
+- **`chromaKey`**: `"transparent"` (100% alpha) or hex color (e.g. `"#00FF00"`).
+- **`branding`**: `{ enabled: boolean; text?: string; logoUrl?: string }` — render optional streamer logo or sponsor text cleanly when `branding?.enabled` is `true`.
+- **`lyrics`**: `OnitLyricsState` (`{ found, synced, source, plain, lines, activeLineIndex, currentLine, nextLine }`) fetched automatically from free open-source APIs (**LRCLIB** synced/plain + **lyrics.ovh** fallback). When `lyrics?.found` is `false`, render nothing.
+- **`history`**: `OnitTrackHistoryItem[]` — up to 30 recently played tracks (newest first).
+- **`sources`**: `OnitAudioSource[]` — all active Windows audio sessions (Spotify, Discord, Games, Browsers) so themes can show multi-source indicators.
+- **Visual Custom Fields**: Users can create, edit, and delete `manifest.json -> customSettings` visually inside **Library → Edit Theme** without hand-editing JSON.
 
 ---
 

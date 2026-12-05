@@ -193,7 +193,59 @@ export interface OnitTimelineSummary {
   state: "determinate" | "elapsed" | "unavailable";
 }
 
-export type ThemeSurface = "desktop";
+export type ThemeSurface = "desktop" | "stream";
+
+export interface OnitLyricsLine {
+  timeMs: number;
+  text: string;
+}
+
+export interface OnitLyricsState {
+  found: boolean;
+  synced: boolean;
+  source: string | null;
+  trackKey: string;
+  plain: string | null;
+  lines: OnitLyricsLine[];
+  activeLineIndex: number;
+  currentLine: string | null;
+  nextLine: string | null;
+}
+
+export interface OnitTrackHistoryItem {
+  title: string;
+  artist: string;
+  albumTitle: string;
+  appName: string;
+  durationMs: number;
+  playedAt: number;
+}
+
+export interface OnitAudioSource {
+  appId: string;
+  label: string;
+  title: string;
+  artist: string;
+  status: string;
+  isCurrent: boolean;
+  isAllowed: boolean;
+}
+
+export interface OnitBrandingConfig {
+  enabled: boolean;
+  text?: string;
+  logoUrl?: string;
+}
+
+export interface OnitThemeCapabilities {
+  stream?: boolean;
+  chromaKey?: boolean;
+  miniMode?: boolean;
+  lyrics?: boolean;
+  history?: boolean;
+  branding?: boolean;
+  multiSource?: boolean;
+}
 
 export interface OnitThemeProps {
   /** Shared projected media state. Do not create your own playback timer. */
@@ -245,6 +297,20 @@ export interface OnitThemeProps {
    * so themes can animate track-to-track and app-to-app switches effortlessly with `motion/react` (`AnimatePresence`) or CSS.
    */
   transition?: OnitMediaTransitionState;
+  /** True when Streaming Mode is active (hides interactive controls, locks dimensions, reduces overhead). */
+  streamingMode?: boolean;
+  /** True when Smart Mini Mode is enabled (render a compact bar or icon-only state). */
+  miniMode?: boolean;
+  /** Stream background mode: "transparent" (100% alpha) or Chroma Key hex (e.g. "#00FF00"). */
+  chromaKey?: string;
+  /** Optional channel/sponsor fixed text and logo URL configured by the streamer. */
+  branding?: OnitBrandingConfig;
+  /** Multi-source audio sessions currently active on Windows (Spotify + Discord + Games/Browsers). */
+  sources?: OnitAudioSource[];
+  /** Recently played track history (up to 30 items, newest first). */
+  history?: OnitTrackHistoryItem[];
+  /** Live free/open-source lyrics (LRCLIB synced + lyrics.ovh fallback; `found: false` when unavailable). */
+  lyrics?: OnitLyricsState;
 }
 
 export type OnitTransitionReason =
@@ -345,6 +411,14 @@ export interface OnitThemeManifest {
       width: number;
       height: number;
     };
+    stream?: {
+      width: number;
+      height: number;
+    };
+    mini?: {
+      width: number;
+      height: number;
+    };
   };
   dependencies?: Record<string, string>;
   stylesheets?: string[];
@@ -352,6 +426,8 @@ export interface OnitThemeManifest {
   overlayFade?: OnitThemeFadeManifestDefaults;
   /** Optional custom settings rendered in Library -> Edit Theme and passed as `props.customValues` (v1.6.0+). */
   customSettings?: OnitThemeSettingSchema[];
+  /** Optional feature flags declaring which v1.8.0 streamer/overlay capabilities this theme supports. */
+  capabilities?: OnitThemeCapabilities;
 }
 
 export interface OnitThemeBundle {

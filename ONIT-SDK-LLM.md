@@ -1,4 +1,4 @@
-# onit SDK (`v1.8.0`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.8.1`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -423,6 +423,7 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - **`lyrics`**: `OnitLyricsState` (`{ found, synced, source, plain, lines, activeLineIndex, currentLine, nextLine }`) fetched automatically from free open-source APIs (**LRCLIB** synced/plain + **lyrics.ovh** fallback). When `lyrics?.found` is `false`, render nothing.
 - **`history`**: `OnitTrackHistoryItem[]` — up to 30 recently played tracks (newest first).
 - **`sources`**: `OnitAudioSource[]` — all active Windows audio sessions (Spotify, Discord, Games, Browsers) so themes can show multi-source indicators.
+- **High-DPI Unlimited Overlay Sizing (`props.sizing`, `v1.8.1+`)**: Users can switch any overlay on **Desktop** or **Live Streaming (OBS)** between `default` (theme's manifest size) and `custom` unlimited pixel dimensions (with optional aspect-ratio lock and quick `100%–300%` presets). onit resizes the native window/viewport to the full target pixels and applies crisp vector-DPI layout scaling automatically while passing `props.sizing` (`{ mode, baseWidth, baseHeight, targetWidth, targetHeight, scale, scaleX, scaleY, isCustom }`) to the theme.
 - **Visual Custom Fields**: Users can create, edit, and delete `manifest.json -> customSettings` visually inside **Library → Edit Theme** without hand-editing JSON.
 
 ---

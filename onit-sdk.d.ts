@@ -237,6 +237,33 @@ export interface OnitBrandingConfig {
   logoUrl?: string;
 }
 
+export type OnitOverlaySizingMode = "default" | "custom";
+
+export interface OnitOverlaySizingConfig {
+  mode: OnitOverlaySizingMode;
+  width?: number | null;
+  height?: number | null;
+  lockAspectRatio?: boolean;
+}
+
+export interface OnitOverlaySizingState {
+  /** "default" = theme's manifest canvasSize, "custom" = user-specified unlimited pixel dimensions. */
+  mode: OnitOverlaySizingMode;
+  /** Theme's base design canvas width (px). */
+  baseWidth: number;
+  /** Theme's base design canvas height (px). */
+  baseHeight: number;
+  /** Effective rendered target width (px, unlimited). */
+  targetWidth: number;
+  /** Effective rendered target height (px, unlimited). */
+  targetHeight: number;
+  /** High-DPI layout scale factor (`Math.min(scaleX, scaleY)`). */
+  scale: number;
+  scaleX: number;
+  scaleY: number;
+  isCustom: boolean;
+}
+
 export interface OnitThemeCapabilities {
   stream?: boolean;
   chromaKey?: boolean;
@@ -311,6 +338,11 @@ export interface OnitThemeProps {
   history?: OnitTrackHistoryItem[];
   /** Live free/open-source lyrics (LRCLIB synced + lyrics.ovh fallback; `found: false` when unavailable). */
   lyrics?: OnitLyricsState;
+  /**
+   * High-DPI overlay sizing state (v1.8.1+, Desktop & Live Stream, unlimited pixels).
+   * onit automatically scales the theme crisply at native vector DPI; themes can also read `props.sizing` for responsive layouts.
+   */
+  sizing?: OnitOverlaySizingState;
 }
 
 export type OnitTransitionReason =

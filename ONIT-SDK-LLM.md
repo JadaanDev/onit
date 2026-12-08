@@ -157,11 +157,13 @@ onit natively manages the entire locked overlay hover-fade and unlock-to-interac
 - **Respect the Hide/Show Toggle:** Conditionally render your built-in media buttons when `showMediaControls !== false`, AND add `data-onit-media-controls` to the controls container so the user's Settings toggle (**أزرار الوسائط داخل الثيم (SDK)**) cleanly shows or hides them.
 - **Dispatch GSMTC Controls:** Call `onMediaControl?.("PlayPause" | "Next" | "Previous")` on click (or use declarative `data-onit-control="PlayPause" | "Next" | "Previous"` on `<button>`), and stop `onMouseDown={(e) => e.stopPropagation()}` so dragging the unlocked overlay never swallows clicks.
 
-### Spotify Web API Bridge (`props.spotify`, `v1.5.1`) — Smart Shuffle Playlist + 2-Button Pattern
+### Spotify Web API Bridge (`props.spotify`, `v1.5.1+` · Source-Aware & Shuffle `v1.9.2+`)
 When the user connects their own Spotify Developer App in **«أحلى مع Spotify»** (PKCE OAuth), `props.spotify` exposes latest Spotify Web API actions directly to your overlay theme:
-- `spotify.connected` — `boolean` (check this before showing Spotify-specific buttons!)
-- `spotify.playback` — live snapshot:
-  - `isPlaying`, `repeatState`, `trackUri`, `playlistId`, `playlistName`
+- **`spotify.canUseControls`** (`v1.9.2+`) — `boolean` (`connected && enabled && isActiveSource`). **ALWAYS gate Spotify-only UI (Like/Save, Playlist Name, Repeat, Shuffle) on `spotify?.canUseControls`!** When playback switches from Spotify to Brave/Chrome/VLC, `spotify.isActiveSource` and `spotify.canUseControls` immediately flip to `false` and `spotify.playback` clears to `null` so Spotify controls never leak onto non-Spotify apps. Wrap them in Framer Motion `<AnimatePresence>` (keyed with `props.transition?.appChangeId`) for silky smooth enter/exit transitions when switching apps!
+- `spotify.isActiveSource` (`v1.9.2+`) — `boolean`, `true` only when the active GSMTC media app is Spotify.
+- `spotify.connected` — `boolean` (whether the Spotify account is connected overall).
+- `spotify.playback` — live snapshot (automatically `null` when another app like Brave is active):
+  - `isPlaying`, `repeatState`, `shuffleState` (`v1.9.2+`), `trackUri`, `playlistId`, `playlistName`
   - `isPlayingFromPlaylist` (`boolean`) & `canModifyCurrentPlaylist` (`boolean`)
   - `isCurrentTrackInPlaylist` (`boolean | null`) — **`false` when Smart Shuffle suggests a song outside your currently playing playlist!**
   - `isCurrentTrackSaved` (`boolean | null`) — whether the track is saved in **Liked Songs**
@@ -177,6 +179,7 @@ When the user connects their own Spotify Developer App in **«أحلى مع Spot
 Full API methods:
 - `spotify.getPlaybackState()`, `spotify.getUserQueue()`
 - `spotify.setRepeatMode("off" | "context" | "track")` / `spotify.cycleRepeatMode()`
+- `spotify.setShuffle(enabled: boolean)` / `spotify.toggleShuffle()` (`v1.9.2+`)
 - `spotify.getPlaylist(playlistId)` / `spotify.getUserPlaylists(limit?, offset?)`
 - `spotify.checkTrackInPlaylist(playlistId?, trackUri?)` / `spotify.toggleCurrentTrackInPlaylist()`
 - `spotify.addToPlaylist(playlistId?, uris?, position?)` / `spotify.removePlaylistItems(playlistId?, uris?, snapshotId?)`

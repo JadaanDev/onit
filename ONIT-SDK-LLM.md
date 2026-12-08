@@ -1,4 +1,4 @@
-# onit SDK (`v1.9.3`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.9.4`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -430,8 +430,17 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - **Native Live Audio Visualizer, Waveforms & BPM Engine (`props.audio` & `props.AudioWaveform`, `v1.9.3+`)**:
   - Powered by native Rust **Windows WASAPI Loopback** (zero microphone permissions, works on Spotify, Brave/YouTube, Games, VLC — both Desktop HUD and OBS Browser Source!).
   - **`props.audio`**: `{ active, bpm, isBeat, beatPhase, energy, bass, mid, treble, bands }` (`bands` = 24 log-spaced FFT bars `0..1`, `bpm` = live detected tempo, `beatPhase` = continuous `0..1` beat cycle).
-  - **Built-in 1-line visualizer presets (`props.AudioWaveform` or `import { OnitWaveform } from "onit/ui"`):** supports `variant="bars" | "mirrored" | "siri" | "radial" | "spectrum"` with `width`, `height`, `color`, `secondaryColor`, `barCount`.
+  - **Optional 1-line visualizer (`props.AudioWaveform` or `import { OnitWaveform } from "onit/ui"`):** completely optional and free to use (`variant="bars" | "mirrored" | "siri" | "radial" | "spectrum"` with `width`, `height`, `color`, `secondaryColor`, `barCount`). Themes are **100% freeform** — use `OnitWaveform` for instant results OR build completely custom Canvas / SVG / WebGL / CSS visuals directly from `props.audio`!
   - **Auto-injected CSS Custom Properties** on the theme host: `--onit-bass`, `--onit-mid`, `--onit-treble`, `--onit-energy`, `--onit-beat`, `--onit-beat-phase`, `--onit-bpm` — use them directly in CSS for beat-reactive glows, shadows, or album-art pulses!
+- **Pre-Bundled "Pro Theme" Workflow (`esbuild` / Vite, `v1.9.4+`)**:
+  - Want to use **ANY** npm React/TypeScript library (`three.js`, `gsap`, `recharts`, `d3`, `canvas-confetti`, etc.)? Bundle your theme locally into a single self-contained `.bundle.js` or `.cjs` file with React marked external:
+    ```bash
+    npx esbuild src/Theme.tsx --bundle --format=cjs --jsx=automatic --minify \
+      --external:react --external:react/jsx-runtime --external:react-dom \
+      --external:lucide-react --external:motion/react --external:onit/ui \
+      --outfile=Theme.bundle.js
+    ```
+  - Set `"entryPoint": "Theme.bundle.js"` (or `"Theme.cjs"`) in `manifest.json`. onit executes `*.bundle.js` and `*.cjs` directly with zero Sucrase transform overhead and full `react/jsx-runtime` support on both Desktop HUD and OBS Browser Source!
 - **Visual Custom Fields**: Users can create, edit, and delete `manifest.json -> customSettings` visually inside **Library → Edit Theme** without hand-editing JSON.
 
 ---

@@ -48,6 +48,8 @@ export interface OnitOverlayInteractionState {
 export interface OnitSpotifyPlaybackSnapshot {
   isPlaying: boolean;
   repeatState: SpotifyRepeatMode;
+  /** True when Spotify playback shuffle is currently ON (v1.9.2+). */
+  shuffleState: boolean;
   trackUri: string | null;
   trackId: string | null;
   trackName: string | null;
@@ -86,14 +88,22 @@ export interface OnitSpotifyBridge {
   connected: boolean;
   /** True when Spotify connection is switched ON in Connection Settings. */
   enabled: boolean;
-  /** Latest synced Spotify playback, playlist membership (Smart Shuffle), & Liked Songs snapshot. */
+  /** True ONLY when the currently active GSMTC media source is Spotify — false for Brave, Chrome, VLC, etc. (v1.9.2+). */
+  isActiveSource: boolean;
+  /** Single clean guard for themes (`connected && enabled && isActiveSource`). Gate Spotify-only buttons on this! (v1.9.2+). */
+  canUseControls: boolean;
+  /** Latest synced Spotify playback, playlist membership (Smart Shuffle), & Liked Songs snapshot (`null` when another app is active). */
   playback: OnitSpotifyPlaybackSnapshot | null;
-  /** GET /v1/me/player — Refresh playback state (current track, repeat mode, active playlist). */
+  /** GET /v1/me/player — Refresh playback state (current track, repeat mode, shuffle state, active playlist). */
   getPlaybackState: () => Promise<Record<string, unknown>>;
   /** GET /v1/me/player/queue — Get the User's Queue. */
   getUserQueue: () => Promise<Record<string, unknown>>;
   /** PUT /v1/me/player/repeat — Set repeat mode ("off" | "track" | "context" | "on"). */
   setRepeatMode: (state: SpotifyRepeatMode | "on", deviceId?: string) => Promise<Record<string, unknown>>;
+  /** PUT /v1/me/player/shuffle — Toggle playback shuffle ON/OFF (v1.9.2+). */
+  setShuffle: (enabled: boolean, deviceId?: string) => Promise<Record<string, unknown>>;
+  /** Convenience action: toggle Spotify playback shuffle ON/OFF (v1.9.2+). */
+  toggleShuffle: () => Promise<boolean>;
   /** GET /v1/playlists/{playlist_id} — Get Playlist details. */
   getPlaylist: (playlistId: string) => Promise<Record<string, unknown>>;
   /** GET /v1/me/playlists — Get Current User's Playlists. */
@@ -197,6 +207,8 @@ export type ThemeSurface = "desktop" | "stream";
 
 export interface OnitLyricsLine {
   timeMs: number;
+  /** End timestamp (`to`) in ms computed from LRC break markers or instrumental gap cap (v1.9.0+). */
+  endTimeMs?: number | null;
   text: string;
 }
 
@@ -210,6 +222,10 @@ export interface OnitLyricsState {
   activeLineIndex: number;
   currentLine: string | null;
   nextLine: string | null;
+  /** True during intros, instrumental solos, or outros when no lyric line is active (v1.9.0+). */
+  isInstrumentalGap?: boolean;
+  /** 0..1 progress within the active line's `timeMs -> endTimeMs` window for karaoke effects (v1.9.0+). */
+  lineProgress?: number;
 }
 
 export interface OnitTrackHistoryItem {

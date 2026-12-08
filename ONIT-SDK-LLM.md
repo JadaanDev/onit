@@ -1,4 +1,4 @@
-# onit SDK (`v1.9.6`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.9.7`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 

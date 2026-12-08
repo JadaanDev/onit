@@ -1,4 +1,5 @@
-// Official TypeScript definitions for onit SDK v1.9.6 (شغَّال — فوق كل شي!)
+/// <reference path="./onit-globals.d.ts" />
+// Official TypeScript definitions for onit SDK v1.9.7 (شغَّال — فوق كل شي!)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
@@ -562,81 +563,3 @@ export type MpoThemeTime = OnitThemeTime;
 export type MpoThemeProps = OnitThemeProps;
 export type ThemeManifest = OnitThemeManifest;
 export type ThemeBundle = OnitThemeBundle;
-
-// Built-in runtime module ambient declarations (v1.9.6+)
-// Prevents TS2307 in fresh theme folders without running `npm install`.
-declare module "onit/ui" {
-  import type React from "react";
-  export const OnitWaveform: React.ComponentType<OnitWaveformProps>;
-  /** Type-safe coerced custom setting reader (`number | boolean | string`). */
-  export function getSetting<T extends string | number | boolean>(
-    customValues: Record<string, string | number | boolean> | undefined,
-    key: string,
-    fallback: T
-  ): T;
-  /** Returns true if the text contains Arabic/Hebrew RTL script characters. */
-  export function hasArabic(text: string | null | undefined): boolean;
-  /** Returns "rtl" when text contains Arabic/RTL characters, otherwise "ltr". */
-  export function getTextDir(text: string | null | undefined): "rtl" | "ltr";
-  /** Loads Google Fonts cleanly into `document.head` (deduplicated per family list). */
-  export function useGoogleFonts(families: string[]): void;
-}
-
-declare module "@onit/ui" {
-  export * from "onit/ui";
-}
-
-declare module "lucide-react" {
-  import type React from "react";
-  export interface LucideProps extends React.SVGAttributes<SVGSVGElement> {
-    size?: string | number;
-    color?: string;
-    strokeWidth?: string | number;
-    absoluteStrokeWidth?: boolean;
-  }
-  export type LucideIcon = React.ForwardRefExoticComponent<
-    Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
-  >;
-  const icons: Record<string, LucideIcon>;
-  export default icons;
-  export const Play: LucideIcon;
-  export const Pause: LucideIcon;
-  export const SkipBack: LucideIcon;
-  export const SkipForward: LucideIcon;
-  export const Heart: LucideIcon;
-  export const Repeat: LucideIcon;
-  export const Repeat1: LucideIcon;
-  export const Shuffle: LucideIcon;
-  export const ListPlus: LucideIcon;
-  export const Music: LucideIcon;
-  export const Music2: LucideIcon;
-  export const Disc3: LucideIcon;
-  export const Volume2: LucideIcon;
-  export const Radio: LucideIcon;
-  export const Mic: LucideIcon;
-  export const Sparkles: LucideIcon;
-  export const AudioLines: LucideIcon;
-  export const Activity: LucideIcon;
-  export const ListMusic: LucideIcon;
-  export const Check: LucideIcon;
-  export const Plus: LucideIcon;
-}
-
-declare module "motion/react" {
-  import type React from "react";
-  export const motion: Record<string, React.ComponentType<Record<string, unknown>>>;
-  export const AnimatePresence: React.ComponentType<{
-    children?: React.ReactNode;
-    mode?: "sync" | "wait" | "popLayout";
-    initial?: boolean;
-  }>;
-  export const MotionConfig: React.ComponentType<{
-    children?: React.ReactNode;
-    reducedMotion?: "user" | "always" | "never";
-    transition?: Record<string, unknown>;
-  }>;
-}
-
-declare module "framer-motion" {
-  export * from "motion/react";
-}

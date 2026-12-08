@@ -1,4 +1,4 @@
-// Official TypeScript definitions for onit SDK v1.9.2 (شغَّال — فوق كل شي!)
+// Official TypeScript definitions for onit SDK v1.9.3 (شغَّال — فوق كل شي!)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
@@ -228,6 +228,42 @@ export interface OnitLyricsState {
   lineProgress?: number;
 }
 
+export interface OnitAudioState {
+  /** True when live system audio (Windows WASAPI loopback) is flowing. */
+  active: boolean;
+  /** Live estimated tempo in beats per minute (60..190 BPM) or null during silence. */
+  bpm: number | null;
+  /** True on a detected kick/onset beat frame. */
+  isBeat: boolean;
+  /** Continuous 0..1 beat phase synced to detected BPM (ideal for pulsing glows & Siri waves). */
+  beatPhase: number;
+  /** Overall smoothed RMS loudness (0..1). */
+  energy: number;
+  /** Low-frequency bass/kick energy 20–180Hz (0..1). */
+  bass: number;
+  /** Mid-frequency vocals/instruments energy 180–2200Hz (0..1). */
+  mid: number;
+  /** High-frequency hi-hats/sparkle energy 2.2–14kHz (0..1). */
+  treble: number;
+  /** 24 logarithmically-spaced normalized FFT frequency bands (0..1) for real-time waveforms. */
+  bands: number[];
+}
+
+export type OnitWaveformVariant = "bars" | "mirrored" | "siri" | "radial" | "spectrum";
+
+export interface OnitWaveformProps {
+  audio?: OnitAudioState;
+  /** Visual preset: "bars" | "mirrored" | "siri" | "radial" | "spectrum". */
+  variant?: OnitWaveformVariant;
+  width?: number;
+  height?: number;
+  color?: string;
+  secondaryColor?: string;
+  barCount?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
 export interface OnitTrackHistoryItem {
   title: string;
   artist: string;
@@ -288,6 +324,7 @@ export interface OnitThemeCapabilities {
   history?: boolean;
   branding?: boolean;
   multiSource?: boolean;
+  audioVisualizer?: boolean;
 }
 
 export interface OnitThemeProps {
@@ -352,8 +389,12 @@ export interface OnitThemeProps {
   sources?: OnitAudioSource[];
   /** Recently played track history (up to 30 items, newest first). */
   history?: OnitTrackHistoryItem[];
-  /** Live free/open-source lyrics (LRCLIB synced + lyrics.ovh fallback; `found: false` when unavailable). */
+  /** Live free/open-source lyrics (LRCLIB synced + lyrics.ovh fallback; `found: false` when unavailable; `from -> to` timers `v1.9.0+`). */
   lyrics?: OnitLyricsState;
+  /** Live Windows WASAPI loopback FFT spectrum, bass/mid/treble energy, and real-time BPM/beat state (`v1.9.3+`). */
+  audio?: OnitAudioState;
+  /** Built-in BPM-reactive waveform component supporting "bars" | "mirrored" | "siri" | "radial" | "spectrum" (`v1.9.3+`). */
+  AudioWaveform?: React.ComponentType<OnitWaveformProps>;
   /**
    * High-DPI overlay sizing state (v1.8.1+, Desktop & Live Stream, unlimited pixels).
    * onit automatically scales the theme crisply at native vector DPI; themes can also read `props.sizing` for responsive layouts.

@@ -1,4 +1,4 @@
-# onit SDK (`v1.9.2`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.9.3`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -427,6 +427,11 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - **`history`**: `OnitTrackHistoryItem[]` — up to 30 recently played tracks (newest first).
 - **`sources`**: `OnitAudioSource[]` — all active Windows audio sessions (Spotify, Discord, Games, Browsers) so themes can show multi-source indicators.
 - **High-DPI Unlimited Overlay Sizing (`props.sizing`, `v1.8.1+`)**: Users can switch any overlay on **Desktop** or **Live Streaming (OBS)** between `default` (theme's manifest size) and `custom` unlimited pixel dimensions (with optional aspect-ratio lock and quick `100%–300%` presets). onit resizes the native window/viewport to the full target pixels and applies crisp vector-DPI layout scaling automatically while passing `props.sizing` (`{ mode, baseWidth, baseHeight, targetWidth, targetHeight, scale, scaleX, scaleY, isCustom }`) to the theme.
+- **Native Live Audio Visualizer, Waveforms & BPM Engine (`props.audio` & `props.AudioWaveform`, `v1.9.3+`)**:
+  - Powered by native Rust **Windows WASAPI Loopback** (zero microphone permissions, works on Spotify, Brave/YouTube, Games, VLC — both Desktop HUD and OBS Browser Source!).
+  - **`props.audio`**: `{ active, bpm, isBeat, beatPhase, energy, bass, mid, treble, bands }` (`bands` = 24 log-spaced FFT bars `0..1`, `bpm` = live detected tempo, `beatPhase` = continuous `0..1` beat cycle).
+  - **Built-in 1-line visualizer presets (`props.AudioWaveform` or `import { OnitWaveform } from "onit/ui"`):** supports `variant="bars" | "mirrored" | "siri" | "radial" | "spectrum"` with `width`, `height`, `color`, `secondaryColor`, `barCount`.
+  - **Auto-injected CSS Custom Properties** on the theme host: `--onit-bass`, `--onit-mid`, `--onit-treble`, `--onit-energy`, `--onit-beat`, `--onit-beat-phase`, `--onit-bpm` — use them directly in CSS for beat-reactive glows, shadows, or album-art pulses!
 - **Visual Custom Fields**: Users can create, edit, and delete `manifest.json -> customSettings` visually inside **Library → Edit Theme** without hand-editing JSON.
 
 ---

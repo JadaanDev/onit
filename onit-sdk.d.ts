@@ -1,4 +1,4 @@
-// Official TypeScript definitions for onit SDK v1.9.4 (شغَّال — فوق كل شي!)
+// Official TypeScript definitions for onit SDK v1.9.6 (شغَّال — فوق كل شي!)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";
@@ -171,6 +171,8 @@ export interface MediaState {
   position_ms: number;
   duration_ms: number;
   app_name: string;
+  /** Clean display app name with `.exe` stripped (v1.9.6+). */
+  display_app_name?: string;
   art_timestamp: number;
   has_art: boolean;
   updated_at: number;
@@ -194,6 +196,8 @@ export interface OnitThemeColors {
 export interface OnitThemeTime {
   current: string;
   duration: string;
+  /** Remaining time formatted as `-1:23`, or empty string when duration is unknown (v1.9.6+). */
+  remaining?: string;
 }
 
 export interface OnitTimelineSummary {
@@ -290,6 +294,7 @@ export interface OnitBrandingConfig {
 }
 
 export type OnitOverlaySizingMode = "default" | "custom";
+export type OnitManifestSizingMode = "scale" | "responsive";
 
 export interface OnitOverlaySizingConfig {
   mode: OnitOverlaySizingMode;
@@ -301,6 +306,8 @@ export interface OnitOverlaySizingConfig {
 export interface OnitOverlaySizingState {
   /** "default" = theme's manifest canvasSize, "custom" = user-specified unlimited pixel dimensions. */
   mode: OnitOverlaySizingMode;
+  /** Manifest sizing mode: "scale" (vector zoom, default) or "responsive" (1:1 CSS pixels, v1.9.6+). */
+  sizingMode?: OnitManifestSizingMode;
   /** Theme's base design canvas width (px). */
   baseWidth: number;
   /** Theme's base design canvas height (px). */
@@ -352,7 +359,7 @@ export interface OnitThemeProps {
   spotify?: OnitSpotifyBridge;
   /** Reflects the user's Settings toggle for showing built-in in-theme SDK media control buttons. */
   showMediaControls?: boolean;
-  /** Explicit alias for `showMediaControls` (controls built-in in-theme SDK media buttons). */
+  /** @deprecated Alias for `showMediaControls` — check `showMediaControls !== false` only. */
   showThemeMediaControls?: boolean;
   /** Configured click-to-wake clicks: 0 (Off / direct), or custom 2..10 clicks. */
   mediaControlActivationClicks?: number;
@@ -443,6 +450,8 @@ export interface OnitMediaTransitionState {
   changedAt: number;
   /** Previous track & app snapshot before the transition (null on first render). */
   previous: OnitTransitionSnapshot | null;
+  /** Most recent non-current track resolved automatically from `history` or `previous` (v1.9.6+). */
+  previousTrack?: OnitTransitionSnapshot | null;
 }
 
 export type OnitThemeSettingType = "number" | "boolean" | "select" | "color" | "text";
@@ -450,6 +459,13 @@ export type OnitThemeSettingType = "number" | "boolean" | "select" | "color" | "
 export interface OnitThemeSettingOption {
   value: string;
   label: string;
+}
+
+export interface OnitThemeSettingVisibleWhen {
+  key: string;
+  equals?: string | number | boolean;
+  notEquals?: string | number | boolean;
+  truthy?: boolean;
 }
 
 export interface OnitThemeSettingSchema {
@@ -463,6 +479,8 @@ export interface OnitThemeSettingSchema {
   step?: number;
   unit?: string;
   options?: OnitThemeSettingOption[];
+  /** Optional condition controlling visibility in Library & OBS editors (v1.9.6+). */
+  visibleWhen?: OnitThemeSettingVisibleWhen;
 }
 
 export interface OnitThemeFadeManifestDefaults {
@@ -495,6 +513,8 @@ export interface OnitThemeManifest {
   author?: string;
   description?: string;
   entryPoint?: string;
+  /** "scale" (default DPI vector zoom) or "responsive" (1:1 CSS pixels matching targetWidth × targetHeight, v1.9.6+). */
+  sizingMode?: OnitManifestSizingMode;
   canvasSizes?: {
     desktop?: {
       width: number;
@@ -542,3 +562,81 @@ export type MpoThemeTime = OnitThemeTime;
 export type MpoThemeProps = OnitThemeProps;
 export type ThemeManifest = OnitThemeManifest;
 export type ThemeBundle = OnitThemeBundle;
+
+// Built-in runtime module ambient declarations (v1.9.6+)
+// Prevents TS2307 in fresh theme folders without running `npm install`.
+declare module "onit/ui" {
+  import type React from "react";
+  export const OnitWaveform: React.ComponentType<OnitWaveformProps>;
+  /** Type-safe coerced custom setting reader (`number | boolean | string`). */
+  export function getSetting<T extends string | number | boolean>(
+    customValues: Record<string, string | number | boolean> | undefined,
+    key: string,
+    fallback: T
+  ): T;
+  /** Returns true if the text contains Arabic/Hebrew RTL script characters. */
+  export function hasArabic(text: string | null | undefined): boolean;
+  /** Returns "rtl" when text contains Arabic/RTL characters, otherwise "ltr". */
+  export function getTextDir(text: string | null | undefined): "rtl" | "ltr";
+  /** Loads Google Fonts cleanly into `document.head` (deduplicated per family list). */
+  export function useGoogleFonts(families: string[]): void;
+}
+
+declare module "@onit/ui" {
+  export * from "onit/ui";
+}
+
+declare module "lucide-react" {
+  import type React from "react";
+  export interface LucideProps extends React.SVGAttributes<SVGSVGElement> {
+    size?: string | number;
+    color?: string;
+    strokeWidth?: string | number;
+    absoluteStrokeWidth?: boolean;
+  }
+  export type LucideIcon = React.ForwardRefExoticComponent<
+    Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
+  >;
+  const icons: Record<string, LucideIcon>;
+  export default icons;
+  export const Play: LucideIcon;
+  export const Pause: LucideIcon;
+  export const SkipBack: LucideIcon;
+  export const SkipForward: LucideIcon;
+  export const Heart: LucideIcon;
+  export const Repeat: LucideIcon;
+  export const Repeat1: LucideIcon;
+  export const Shuffle: LucideIcon;
+  export const ListPlus: LucideIcon;
+  export const Music: LucideIcon;
+  export const Music2: LucideIcon;
+  export const Disc3: LucideIcon;
+  export const Volume2: LucideIcon;
+  export const Radio: LucideIcon;
+  export const Mic: LucideIcon;
+  export const Sparkles: LucideIcon;
+  export const AudioLines: LucideIcon;
+  export const Activity: LucideIcon;
+  export const ListMusic: LucideIcon;
+  export const Check: LucideIcon;
+  export const Plus: LucideIcon;
+}
+
+declare module "motion/react" {
+  import type React from "react";
+  export const motion: Record<string, React.ComponentType<Record<string, unknown>>>;
+  export const AnimatePresence: React.ComponentType<{
+    children?: React.ReactNode;
+    mode?: "sync" | "wait" | "popLayout";
+    initial?: boolean;
+  }>;
+  export const MotionConfig: React.ComponentType<{
+    children?: React.ReactNode;
+    reducedMotion?: "user" | "always" | "never";
+    transition?: Record<string, unknown>;
+  }>;
+}
+
+declare module "framer-motion" {
+  export * from "motion/react";
+}

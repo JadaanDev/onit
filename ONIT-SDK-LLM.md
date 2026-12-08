@@ -1,4 +1,4 @@
-# onit SDK (`v1.9.4`) — Complete Developer & LLM Authoring Contract
+# onit SDK (`v1.9.6`) — Complete Developer & LLM Authoring Contract
 
 **onit (شغَّال — فوق كل شي)** is a pure, developer-first Windows Desktop Media Overlay powered by a native Rust WinRT GSMTC telemetry engine, optional Bring-Your-Own-App Spotify Web API PKCE integration, and an in-app `< 2ms` Sucrase TSX/CSS compiler.
 
@@ -101,10 +101,11 @@ export interface OnitThemeProps {
   format: "horizontal" | "vertical";
   /** Clamped 0..1 playback progress (0 when duration is unknown). */
   progress: number;
-  /** Formatted clock strings (e.g. current: "1:24", duration: "3:45" or ""). */
+  /** Formatted clock strings (e.g. current: "1:24", duration: "3:45" or "", remaining: "-2:21" or ""). */
   formattedTime: {
     current: string;
     duration: string;
+    remaining?: string;
   };
   /** Optional native GSMTC media control callback ("PlayPause" | "Next" | "Previous"). */
   onMediaControl?: (action: "PlayPause" | "Next" | "Previous") => void;
@@ -112,25 +113,40 @@ export interface OnitThemeProps {
   spotify?: OnitSpotifyBridge;
   /** Reflects the user's Settings toggle for showing/hiding built-in in-theme media buttons (default: true). */
   showMediaControls?: boolean;
-  /** Explicit alias for `showMediaControls`. */
+  /** @deprecated Alias for `showMediaControls` — check `showMediaControls !== false` only. */
   showThemeMediaControls?: boolean;
   /** Configured click-to-wake clicks: 0 (Off / direct), or custom 2..10 clicks. */
   mediaControlActivationClicks?: number;
   /** Live native overlay lock/wake/hover interaction state managed by onit. */
-  interaction?: {
-    mode: "unlocked" | "locked-idle" | "locked-awake" | "locked-direct";
-    isLocked: boolean;
-    isInteractive: boolean;
-    isFaded: boolean;
-    wakeMode: "off" | "clicks" | "hold";
-    activationClicks: number;
-    holdSeconds: number;
-    holdProgress: number;
-    awakeRemainingSeconds: number | null;
-    isHoverHoldingAwake: boolean;
-  };
+  interaction?: OnitOverlayInteractionState;
   /** True while hover-fade is actively dimming the overlay so content underneath is readable. */
   isFaded?: boolean;
+  /** Live overlay fading state (`idleOpacity`, `effectiveOpacity`, `sdkControlsFade`). */
+  fade?: OnitOverlayFadeState;
+  /** User-edited custom setting values declared in `manifest.json -> customSettings`. */
+  customValues?: Record<string, string | number | boolean>;
+  /** Native track & app transition state (`trackKey`, `appKey`, `direction`, `previous`, `previousTrack`). */
+  transition?: OnitMediaTransitionState;
+  /** Live synced/plain lyrics (`timeMs -> endTimeMs`, `isInstrumentalGap`, guaranteed `lineProgress` 0..1). */
+  lyrics?: OnitLyricsState;
+  /** Live Windows WASAPI loopback FFT spectrum, bass/mid/treble energy, and real-time BPM/beat state. */
+  audio?: OnitAudioState;
+  /** Built-in optional BPM-reactive waveform component (`bars | mirrored | siri | radial | spectrum`). */
+  AudioWaveform?: React.ComponentType<OnitWaveformProps>;
+  /** High-DPI overlay sizing state (`targetWidth`, `targetHeight`, `scale`, `sizingMode`). */
+  sizing?: OnitOverlaySizingState;
+  /** True when OBS Streaming Mode is active (hide interactive buttons & lock layout). */
+  streamingMode?: boolean;
+  /** True when Smart Mini Mode is enabled. */
+  miniMode?: boolean;
+  /** Stream background mode: `"transparent"` or Chroma Key hex (e.g. `"#00FF00"`). */
+  chromaKey?: string;
+  /** Optional channel/sponsor branding text & logo URL. */
+  branding?: OnitBrandingConfig;
+  /** Active Windows audio sessions (multi-source). */
+  sources?: OnitAudioSource[];
+  /** Recently played track history (up to 30 items, newest first). */
+  history?: OnitTrackHistoryItem[];
 }
 ```
 
@@ -191,6 +207,7 @@ Declarative attributes on `<button>`:
 - `data-onit-spotify-action="toggle-save"`
 - `data-onit-spotify-action="toggle-playlist"`
 - `data-onit-spotify-action="cycle-repeat"`
+- `data-onit-spotify-action="toggle-shuffle"` (`v1.9.6+`)
 - `data-onit-spotify-action="add-current-playlist"`
 
 ### Playback Clock & Unknown Data Contract
@@ -209,6 +226,7 @@ Themes compiled by onit's in-app Sucrase compiler can import directly from:
 - `react` (React 18 hooks: `useState`, `useEffect`, `useMemo`, etc.)
 - `lucide-react` (full vector icon set)
 - `motion/react` (Framer Motion / Motion v11 animations — also aliased as `motion` and `framer-motion`)
+- `onit/ui` (`v1.9.6+`: `OnitWaveform`, `getSetting`, `hasArabic`, `getTextDir`, `useGoogleFonts`)
 - Relative local files inside your theme folder (`./Component`, `./utils`)
 
 CSS Scoping:
@@ -309,7 +327,7 @@ export default function Theme({
               <SkipForward size={13} />
             </button>
 
-            {spotify?.connected ? (
+            {spotify?.canUseControls ? (
               <>
                 {/* Button 1: Adds/removes from current playlist (inc. Smart Shuffle tracks) or Liked Songs when no playlist active */}
                 <button
@@ -364,14 +382,16 @@ export default function Theme({
   ```json
   "customSettings": [
     { "key": "cornerRadius", "label": "Corner Radius", "type": "number", "default": 16, "min": 4, "max": 32, "unit": "px" },
-    { "key": "showAlbumGlow", "label": "Album Glow", "type": "boolean", "default": true }
+    { "key": "accentSource", "label": "Accent Color", "type": "select", "default": "artwork", "options": [{ "value": "artwork", "label": "Album Artwork" }, { "value": "custom", "label": "Custom" }] },
+    { "key": "customAccent", "label": "Custom Accent", "type": "color", "default": "#17E6D1", "visibleWhen": { "key": "accentSource", "equals": "custom" } }
   ]
   ```
+  Conditional fields (`visibleWhen`, `v1.9.6+`) support `equals`, `notEquals`, and `truthy` in both **Library → Edit Theme** and **Stream → Edit OBS Overlay**.
 - **Single Boxed `.onit` Package**: Exporting a theme from Library produces a single self-contained `<theme-id>.onit` file containing `manifest`, all runnable `files`, and saved `themeConfig` (`idleOpacity`, `sdkControlsFade`, `customValues`). Importing supports both `.onit` packages and legacy `.onit-theme.json` / `.json` bundles.
 
 ---
 
-## 6B. Track & App Transitions (`v1.7.0+`, Always Backwards-Compatible)
+## 6C. Track & App Transitions (`v1.7.0+`, Always Backwards-Compatible)
 
 Every theme receives `props.transition` (`OnitMediaTransitionState`) automatically — no `useRef` diffing needed:
 - `transition.trackKey` / `transition.trackChangeId`: changes ONLY when the active track changes (ideal as `<AnimatePresence>` / `motion.*` `key` for title, artist, and album art).
@@ -380,6 +400,7 @@ Every theme receives `props.transition` (`OnitMediaTransitionState`) automatical
 - `transition.direction`: `"next" | "prev" | "switch" | "none"` (`"next"`/`"prev"` automatically inferred when triggered via `onMediaControl("Next" | "Previous")`, `"switch"` on app switch).
 - `transition.isTransitioning`: `true` for ~650ms right after a track or app change (handy for CSS transition classes without Motion).
 - `transition.previous`: snapshot of the previous track & app (`{ title, artist, album_title, app_name, source_id, artUrl, status }`).
+- `transition.previousTrack` (`v1.9.6+`): convenience snapshot of the most recent non-current track automatically resolved from `history` or `transition.previous`.
 
 Example using `motion/react` (bundled inside onit):
 ```tsx
@@ -415,7 +436,7 @@ const dir = transition?.direction === "prev" ? -14 : 14;
 
 ---
 
-## 6C. Streamers Mode, Lyrics, History, Multi-Source & Branding (`v1.8.0+`, Backwards-Compatible)
+## 6D. Streamers Mode, Lyrics, History, Multi-Source, Responsive Sizing & Pro Themes (`v1.8.0–v1.9.6`)
 
 All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - **`surface`**: `"desktop" | "stream"` (`"stream"` when rendered inside OBS Browser Source via onit's always-on Rust local server).
@@ -426,7 +447,8 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - **`lyrics`**: `OnitLyricsState` (`{ found, synced, source, plain, lines, activeLineIndex, currentLine, nextLine, isInstrumentalGap, lineProgress }`) fetched automatically from free open-source APIs (**LRCLIB** synced/plain + **lyrics.ovh** fallback). Since `v1.9.0`, each `OnitLyricsLine` includes both **`timeMs`** (`from`) and **`endTimeMs`** (`to`) computed from explicit LRC break markers or instrumental gap caps — so `currentLine` clears cleanly to `null` (and `isInstrumentalGap` becomes `true`) during intros, solos, and outros instead of holding stale text, while `lineProgress` (`0..1`) enables smooth karaoke progress effects. When `lyrics?.found` is `false`, render nothing.
 - **`history`**: `OnitTrackHistoryItem[]` — up to 30 recently played tracks (newest first).
 - **`sources`**: `OnitAudioSource[]` — all active Windows audio sessions (Spotify, Discord, Games, Browsers) so themes can show multi-source indicators.
-- **High-DPI Unlimited Overlay Sizing (`props.sizing`, `v1.8.1+`)**: Users can switch any overlay on **Desktop** or **Live Streaming (OBS)** between `default` (theme's manifest size) and `custom` unlimited pixel dimensions (with optional aspect-ratio lock and quick `100%–300%` presets). onit resizes the native window/viewport to the full target pixels and applies crisp vector-DPI layout scaling automatically while passing `props.sizing` (`{ mode, baseWidth, baseHeight, targetWidth, targetHeight, scale, scaleX, scaleY, isCustom }`) to the theme.
+- **High-DPI Unlimited Overlay Sizing & Responsive 1:1 Mode (`props.sizing` & `"sizingMode": "responsive"`, `v1.8.1–v1.9.6`)**: Users can switch any overlay on **Desktop** or **Live Streaming (OBS)** between `default` (theme's manifest size) and `custom` unlimited pixel dimensions. By default (`"sizingMode": "scale"`), onit applies crisp vector-DPI layout scaling. Set `"sizingMode": "responsive"` in `manifest.json` (`v1.9.6+`) to render at **1:1 CSS pixels matching `targetWidth × targetHeight`** (`zoom: 1`) so reflowable layouts never need counter-scaling hacks!
+- **Built-In `onit/ui` Helpers (`v1.9.6+`)**: Import `{ OnitWaveform, getSetting, hasArabic, getTextDir, useGoogleFonts } from "onit/ui"` to eliminate boilerplate for custom value coercion, Arabic/RTL detection, and deduplicated Google Font loading. Also read `formattedTime.remaining` (`"-1:23"`) and `media.display_app_name` (clean app name without `.exe`) directly from props.
 - **Native Live Audio Visualizer, Waveforms & BPM Engine (`props.audio` & `props.AudioWaveform`, `v1.9.3+`)**:
   - Powered by native Rust **Windows WASAPI Loopback** (zero microphone permissions, works on Spotify, Brave/YouTube, Games, VLC — both Desktop HUD and OBS Browser Source!).
   - **`props.audio`**: `{ active, bpm, isBeat, beatPhase, energy, bass, mid, treble, bands }` (`bands` = 24 log-spaced FFT bars `0..1`, `bpm` = live detected tempo, `beatPhase` = continuous `0..1` beat cycle).
@@ -441,6 +463,7 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
       --outfile=Theme.bundle.js
     ```
   - Set `"entryPoint": "Theme.bundle.js"` (or `"Theme.cjs"`) in `manifest.json`. onit executes `*.bundle.js` and `*.cjs` directly with zero Sucrase transform overhead and full `react/jsx-runtime` support on both Desktop HUD and OBS Browser Source!
+  - **Clean Theme Folder & npm UI Kit Guardrails (`v1.9.6+`):** Install npm dependencies in an external builder folder (e.g. `%LOCALAPPDATA%\onit\pro-builder`) and pass `NODE_PATH` to `esbuild` so your theme folder stays lightweight (onit also ignores `node_modules/` and `package-lock.json` automatically during scanning, hot-watching, and `.onit` export). For third-party UI kits (e.g. Glisse, Radix) that inject global `<style>` tags or portals: keep portals inside your theme root container (`container={rootRef.current}`) so popovers never overflow into the 48px gutter, and override any global library rules inside your scoped `style.css`.
 - **Visual Custom Fields**: Users can create, edit, and delete `manifest.json -> customSettings` visually inside **Library → Edit Theme** without hand-editing JSON.
 
 ---
@@ -451,5 +474,5 @@ All v1.8.0 props are optional and 100% backwards-compatible with older themes:
 - [ ] Root card uses `width: 100%; height: 100%; box-sizing: border-box;` with compact outer shadow (`blur <= 28px`) and no outer `backdrop-filter`.
 - [ ] Uses `media.position_ms`, `progress`, `formattedTime`, and `timeline` directly (no private playback timers).
 - [ ] Built-in media buttons respect `showMediaControls !== false` and `data-onit-media-controls`.
-- [ ] Any Spotify buttons guard on `spotify?.connected` and never hardcode tokens or secrets.
+- [ ] Any Spotify buttons guard on `spotify?.canUseControls` and never hardcode tokens or secrets.
 - [ ] Zero compilation errors in onit's real-time Sucrase compiler.

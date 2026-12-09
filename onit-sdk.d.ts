@@ -1,5 +1,5 @@
 /// <reference path="./onit-globals.d.ts" />
-// Official TypeScript definitions for onit SDK v1.9.7 (شغَّال — فوق كل شي!)
+// Official TypeScript definitions for onit SDK v1.9.8 (شغَّال — فوق كل شي!)
 // Open-source repository: https://github.com/JadaanDev/onit
 
 export type PlaybackStatus = "Playing" | "Paused" | "Stopped" | "Closed" | "Buffering";

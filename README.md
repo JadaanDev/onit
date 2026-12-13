@@ -1,4 +1,4 @@
-# onit SDK `v1.9.4` (`فوق كل شي!`)
+# onit SDK `v2.2.0` (`فوق كل شي!`)
 
 Open-source Theme SDK for **onit (شغَّال)** — the developer-first Windows Desktop Media Overlay & OBS Streaming Studio where **themes are the only source of truth**.
 
